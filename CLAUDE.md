@@ -29,6 +29,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `backend/app/api.py` -- All API endpoints, WebSocket handlers, and frontend serving. This is the main backend file.
 - `backend/app/game_tracker.py` -- Game state management and bracket logic.
 - `crates/core` -- The Rust rewrite's game rules: commands, events, `decide`/`apply`, scoring. No I/O.
+- `crates/tournament` -- A season's games from ESPN (or a JSON file): the field, start cutoff, results and poll timing.
 - `frontend/src/Utils.tsx` -- Backend URLs, shared types, bracket generation.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
 
@@ -59,5 +60,6 @@ cd backend && pytest     # pytest only (in nix develop)
 - CI (`.github/workflows/ci.yml`): "Build and test" runs `nix flake check` and builds the image; "Vulnerabilities" scans the image with Trivy (accepted findings in `.trivyignore.yaml`, each with an expiry) and runs `npm audit`. Dependabot updates npm and Actions; `update-flake-lock.yml` bumps flake.lock monthly.
 - GitHub blocks `pull_request_target` on public repositories, so workflows use `pull_request`; fork PRs get a read-only token.
 - The backend is being rewritten in Rust, in the Cargo workspace under `crates/` (design notes in the untracked `docs/redesign/`). `crates/core` holds the rules: a game is its events applied in order, lots are round-of-64 bracket slots (15 and 16 seeds bundled), scoring is +1 per win by default. The flake's `rust` check runs clippy and the tests offline from `Cargo.lock`. When the server replaces FastAPI, swap `pythonEnv` and the image's `Cmd`.
+- Tournament data comes from ESPN's public scoreboard: `dates=<year>&seasontype=3&groups=100&limit=200` returns the whole season in one request, with placeholders (team id -1) before Selection Sunday. The NCAA's own `data.ncaa.com/casablanca` scoreboard has nothing for 2026. Tests use trimmed real seasons in `crates/tournament/tests/fixtures`; `cargo run -p mma-tournament --example season -- <year>` fetches one live.
 - Domain is `marchmadnessauction.com`, served through a Cloudflare Tunnel into the cluster.
 - Formatting uses treefmt-nix (black, isort with the black profile, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.

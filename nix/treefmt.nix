@@ -25,6 +25,8 @@
     excludes = [
       "frontend/node_modules/**"
       "package-lock.json"
+      # Real API responses, kept minified as fetched.
+      "crates/*/tests/fixtures/**"
     ];
   };
 

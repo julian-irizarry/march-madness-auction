@@ -1,0 +1,15 @@
+[package]
+name = "mma-tournament"
+version = "0.1.0"
+description = "The NCAA tournament as the auction sees it: the field, results, and where they come from."
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+mma-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "gzip"] }
+
+[dev-dependencies]
+tokio = { version = "1", features = ["rt", "macros"] }
