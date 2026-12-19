@@ -4,16 +4,9 @@
 
   # Python
   programs.black.enable = true;
-  programs.isort.enable = true;
-  programs.mypy = {
+  programs.isort = {
     enable = true;
-    directories = lib.mkForce {
-      "deployment" = {
-        directory = "deployment";
-        modules = [ "stacks" ];
-        options = [ "--ignore-missing-imports" ];
-      };
-    };
+    profile = "black";
   };
 
   # Rust

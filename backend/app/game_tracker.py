@@ -1,9 +1,16 @@
 import random
 
 from app.bracket import get_matches, get_teams
-from app.types.types import (INITIAL_BID, INITIAL_COUNTDOWN, BidModel,
-                             GameInfo, GamePhase, PlayerInfo, SaleRecord,
-                             TeamInfo)
+from app.types.types import (
+    INITIAL_BID,
+    INITIAL_COUNTDOWN,
+    BidModel,
+    GameInfo,
+    GamePhase,
+    PlayerInfo,
+    SaleRecord,
+    TeamInfo,
+)
 
 
 class GameTracker:
