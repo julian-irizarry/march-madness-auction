@@ -7,7 +7,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/icons-material": "^6.4.8",
-    "@mui/joy": "^5.0.0-beta.32",
+    "@mui/joy": "^5.0.0-beta.52",
     "@mui/material": "^6.4.8",
     "lodash": "^4.17.21",
     "react": "^18.2.0",
