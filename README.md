@@ -58,7 +58,7 @@ Game state is kept in `/data`, so mount a volume there.
 The app runs on a homelab k3s cluster and is served at `mmauctiongame.com` through a Cloudflare Tunnel. The Kubernetes manifests live in the cluster's own repo, which pins the image tag.
 
 1. Push a git tag: `git tag v1.2.3 && git push origin v1.2.3`
-2. GitHub Actions checks the flake, builds the image with Nix, and pushes it to `ghcr.io/julian-irizarry/march_madness_auction:v1.2.3`
+2. GitHub Actions checks the flake, builds the image with Nix, and pushes it to `ghcr.io/julian-irizarry/march-madness-auction:v1.2.3`
 3. Bump the tag in the cluster repo and deploy it
 
 ## Project Structure
