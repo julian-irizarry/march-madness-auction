@@ -1,46 +1,76 @@
 # March Madness Auction
 
+A real-time auction game for March Madness brackets. Players join a game, bid on NCAA tournament teams, and track their portfolio's performance as the tournament progresses.
 
+## Prerequisites
 
-## Getting Started
+- [Nix](https://nixos.org/download/) with flakes enabled
 
-Docker based development and setup.
-
-To build the project:
-
-```bash
-docker compose build
-```
+That's it. Nix provides Python, Node, and all other tooling.
 
 ## Local Development
 
-Install dev packages
-``` pip install -r requirements-dev.txt```
-
-Install pre-commit hooks
-```pre-commit install```
-This will create a hook file at `.git/hooks/pre-commit.`
-
-[pre-commit documentation](https://pre-commit.com/)
-
-pre-commit will run against all staged files when you run `git commit`
-To run pre-commit against all files run
-```pre-commit run --all-files```
-
-
-## Usage
+Enter the dev shell:
 
 ```bash
-./dev_start.sh
+nix develop
 ```
-This will start a tmux session with two panes. Each pane corresponds to a container. Log output will print here.
 
-The directories are mounted and the containers automatically refresh changes on write.
+Start both frontend and backend:
 
 ```bash
-docker compose exec frontend /bin/bash
+nix run .#dev
 ```
 
-The above command will allow you to attach to the shell of a running container. This will be useful if you need to install packages. npm will automatically track the installed packages, but python will not. Ensure that you place python packages in ```backend/requirements.txt```.
+This launches [process-compose](https://github.com/F1bonacc1/process-compose), which runs the Vite dev server (port 3000, proxying `/api` to the backend) and Uvicorn (port 8000) together with a TUI for log output.
 
-You can also use VSCode for development. Once the containers are running, you can use the container and docker plugins to attach to the running containers.
+To run services individually:
+
+```bash
+nix run .#frontend   # Vite dev server on port 3000
+nix run .#backend    # Uvicorn on port 8000
+```
+
+### Formatting and linting
+
+Formatting is managed by [treefmt-nix](https://github.com/numtide/treefmt-nix) (black, isort, prettier, nixfmt, rustfmt). Pre-commit hooks are installed automatically when you enter the dev shell via `nix develop`.
+
+To format the entire project manually:
+
+```bash
+nix fmt
+```
+
+## Building the Image
+
+One image holds both halves: FastAPI serves the API under `/api` and the built frontend everywhere else. It's built with Nix (no Dockerfiles):
+
+```bash
+nix build .#image
+docker load < result
+docker run -p 8000:8000 -v mma-data:/data march-madness-auction:latest
+```
+
+Game state is kept in `/data`, so mount a volume there.
+
+## Deployment
+
+The app runs on a homelab k3s cluster and is served at `mmauctiongame.com` through a Cloudflare Tunnel. The Kubernetes manifests live in the cluster's own repo, which pins the image tag.
+
+1. Push a git tag: `git tag v1.2.3 && git push origin v1.2.3`
+2. GitHub Actions checks the flake, builds the image with Nix, and pushes it to `ghcr.io/julian-irizarry/march-madness-auction:v1.2.3`
+3. Bump the tag in the cluster repo and deploy it
+
+## Project Structure
+
+```
+flake.nix                  # Nix flake entry point
+nix/
+  apps.nix                 # Run targets + process-compose config
+  image.nix                # Frontend build and the container image
+  treefmt.nix              # Formatter/linter config
+frontend/                  # React/TypeScript/Vite
+backend/                   # Python/FastAPI
+.github/workflows/
+  release.yml              # Build and push the image on tag
+```

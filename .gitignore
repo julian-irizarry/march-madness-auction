@@ -7,5 +7,15 @@ venv
 frontend_changelog.md
 AGENTS.md
 *playwright*
-docs/
 output/
+.pre-commit-config.yaml
+
+# Nix
+result
+result-*
+
+# Node
+frontend/node_modules/
+
+# CLAUDE
+docs/
