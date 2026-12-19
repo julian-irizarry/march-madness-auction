@@ -10,27 +10,80 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => mockNavigate,
 }));
 
-class MockAudio {
-  loop = false;
-  volume = 1;
-  muted = false;
-  play = vi.fn().mockResolvedValue(undefined);
-  pause = vi.fn();
-  addEventListener = vi.fn();
-  removeEventListener = vi.fn();
+const ambience = {
+  start: vi.fn(() => true),
+  stop: vi.fn(),
+  flicker: vi.fn(),
+  close: vi.fn(),
+};
+
+vi.mock("./home/sound", () => ({
+  Ambience: vi.fn(function () {
+    return ambience;
+  }),
+}));
+
+const NOW = Date.UTC(2026, 11, 19, 12);
+const CLOSED = {
+  year: 2027,
+  now: NOW,
+  field: false,
+  cutoff: null,
+  open: false,
+  over: false,
+};
+const OPEN = {
+  year: 2026,
+  now: NOW,
+  field: true,
+  cutoff: NOW + 3 * 86_400_000,
+  open: true,
+  over: false,
+};
+
+type Route = { status?: number; body: unknown };
+
+function serve(routes: Record<string, Route>) {
+  (globalThis.fetch as Mock).mockImplementation(async (url: string) => {
+    const route = routes[url] ?? { status: 404, body: { error: "not_found" } };
+    return { ok: (route.status ?? 200) < 400, json: async () => route.body };
+  });
+}
+
+function lobby(code: string) {
+  return {
+    type: "snapshot",
+    now: NOW,
+    you: 0,
+    standings: [],
+    code,
+    year: 2026,
+    seq: 2,
+    game: {
+      settings: {},
+      host: 0,
+      players: {
+        0: { name: "Ryan", balance: 100, won: [] },
+        1: { name: "Sam", balance: 100, won: [] },
+      },
+      lots: [],
+      cutoff: OPEN.cutoff,
+      phase: { phase: "lobby" },
+      next_player: 2,
+    },
+    field: { slots: [] },
+  };
 }
 
 describe("HomePage", () => {
   beforeAll(() => {
-    Object.defineProperty(globalThis, "Audio", {
-      configurable: true,
-      writable: true,
-      value: MockAudio,
-    });
+    // jsdom has no canvas; the scene simply doesn't draw.
+    HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
   });
 
   beforeEach(() => {
     mockNavigate.mockReset();
+    Object.values(ambience).forEach((f) => f.mockClear());
     localStorage.clear();
     Object.defineProperty(globalThis, "fetch", {
       configurable: true,
@@ -39,38 +92,35 @@ describe("HomePage", () => {
     });
   });
 
-  it("shows the correct overlay fields for create, join, and view flows", () => {
+  it("counts down to the bracket and won't host before it", async () => {
+    serve({ "/api/season": { body: CLOSED } });
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /create game/i }));
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
-    expect(screen.getByLabelText(/your name/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/game id/i)).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /close/i }));
-    fireEvent.click(screen.getByRole("button", { name: /join game/i }));
-    expect(screen.getByLabelText(/your name/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/game id/i)).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole("button", { name: /close/i }));
-    fireEvent.click(screen.getByRole("button", { name: /view game/i }));
-    expect(screen.queryByLabelText(/your name/i)).not.toBeInTheDocument();
-    expect(screen.getByLabelText(/game id/i)).toBeInTheDocument();
+    expect(
+      await screen.findByText("2027 BRACKET IN 85 DAYS"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /host a game/i }));
+    expect(
+      await screen.findByText(/bracket isn't out yet/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: /start the auction/i }),
+    ).toBeDisabled();
   });
 
   it("creates a game and opens it by code", async () => {
-    (globalThis.fetch as Mock).mockResolvedValue({
-      ok: true,
-      json: async () => ({ code: "K7P2QX", player: 0 }),
+    serve({
+      "/api/season": { body: OPEN },
+      "/api/games": { body: { code: "K7P2QX", player: 0 } },
     });
-
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /create game/i }));
-    fireEvent.change(screen.getByLabelText(/your name/i), {
+    expect(await screen.findByText("TIP-OFF IN 3 DAYS")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /host a game/i }));
+    fireEvent.change(await screen.findByLabelText(/enter your name/i), {
       target: { value: "Ryan" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /start the auction/i }));
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/game/K7P2QX");
@@ -86,51 +136,125 @@ describe("HomePage", () => {
   });
 
   it("explains why the server refused a join", async () => {
-    (globalThis.fetch as Mock).mockResolvedValue({
-      ok: false,
-      json: async () => ({ error: "rejected", reason: "name_taken" }),
+    serve({
+      "/api/season": { body: OPEN },
+      "/api/games/K7P2QX/join": {
+        status: 409,
+        body: { error: "rejected", reason: "name_taken" },
+      },
     });
-
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /join game/i }));
+    fireEvent.click(screen.getByRole("button", { name: /join a game/i }));
+    fireEvent.change(await screen.findByLabelText(/game code/i), {
+      target: { value: "k7p2qx" },
+    });
     fireEvent.change(screen.getByLabelText(/your name/i), {
       target: { value: "Ryan" },
     });
-    fireEvent.change(screen.getByLabelText(/game id/i), {
-      target: { value: "k7p2qx" },
-    });
     fireEvent.click(screen.getByRole("button", { name: /^join$/i }));
 
-    await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent(
-        "Someone in this game already has that name.",
-      );
-    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Someone in this game already has that name.",
+    );
     expect(globalThis.fetch).toHaveBeenCalledWith(
       "/api/games/K7P2QX/join",
       expect.anything(),
     );
   });
 
-  it("checks the code before asking the server", () => {
+  it("checks the code before asking the server", async () => {
+    serve({ "/api/season": { body: OPEN } });
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /view game/i }));
-    fireEvent.change(screen.getByLabelText(/game id/i), {
+    fireEvent.click(screen.getByRole("button", { name: /join a game/i }));
+    fireEvent.change(await screen.findByLabelText(/game code/i), {
       target: { value: "BAD1" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^view$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^watch$/i }));
 
     expect(screen.getByRole("alert")).toHaveTextContent(/six letters/i);
-    expect(globalThis.fetch).not.toHaveBeenCalled();
+    expect(globalThis.fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining("/api/games"),
+      expect.anything(),
+    );
   });
 
-  it("offers a way back to games this browser joined", () => {
+  it("offers a way back to games this browser joined", async () => {
     localStorage.setItem("mma:games", JSON.stringify(["K7P2QX"]));
+    serve({
+      "/api/season": { body: OPEN },
+      "/api/games/K7P2QX": { body: lobby("K7P2QX") },
+    });
     render(<HomePage />);
 
+    fireEvent.click(screen.getByRole("button", { name: /saved games · 1/i }));
+    expect(await screen.findByText("2 WAITING · YOU HOST")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /back to k7p2qx/i }));
     expect(mockNavigate).toHaveBeenCalledWith("/game/K7P2QX");
+  });
+
+  it("plays from the keyboard", async () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(screen.getByRole("button", { name: /join a game/i })).toHaveFocus();
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    expect(await screen.findByLabelText(/game code/i)).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: /join a game/i }),
+      ).toHaveFocus();
+    });
+  });
+
+  it("starts the soundtrack on the first click", () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    expect(ambience.start).not.toHaveBeenCalled();
+    fireEvent.click(document.body);
+    expect(ambience.start).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("VOL")).toBeInTheDocument();
+  });
+
+  it("leaves a first press on the volume knob to the knob", () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    const knob = screen.getByRole("button", { name: /soundtrack on/i });
+    fireEvent.click(knob);
+    expect(ambience.start).toHaveBeenCalledTimes(1);
+    expect(knob).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(knob);
+    expect(ambience.stop).toHaveBeenCalled();
+    expect(screen.getByText("MUTE")).toBeInTheDocument();
+    expect(localStorage.getItem("mma:sound")).toBe("off");
+  });
+
+  it("stays quiet for someone who turned it off before", () => {
+    localStorage.setItem("mma:sound", "off");
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    fireEvent.click(document.body);
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(ambience.start).not.toHaveBeenCalled();
+  });
+
+  it("moves one cursor with the mouse and the keys", () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    const join = screen.getByRole("button", { name: /join a game/i });
+    fireEvent.mouseEnter(join);
+    expect(join).toHaveClass("is-on");
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(join).not.toHaveClass("is-on");
+    expect(screen.getByRole("button", { name: /continue/i })).toHaveClass(
+      "is-on",
+    );
   });
 });

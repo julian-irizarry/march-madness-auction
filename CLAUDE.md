@@ -6,7 +6,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 
 ## Architecture
 
-- **Frontend:** React 18 + TypeScript + Vite + Material UI. SPA with react-router-dom. Talks to the backend over REST and WebSockets on its own origin, under `/api`.
+- **Frontend:** React 19 + TypeScript + Vite, plain CSS. SPA with react-router-dom. Talks to the backend over REST and WebSockets on its own origin, under `/api`.
 - **Backend:** `backend/`, a Cargo workspace. `mma-server` runs one task per live game and stores every event in SQLite (`STATE_DIR/mma.sqlite3`) before broadcasting it.
 - **Container:** one image. `mma-server` answers `/api` and serves the built frontend (from `FRONTEND_DIR`) for every other path.
 - **Hosting:** the homelab k3s cluster. The Kubernetes manifests live in the separate nix-homelab repo, which pins the image tag.
@@ -33,6 +33,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `frontend/src/game/useGame.ts` -- The game socket: snapshot, events folded in order (`game/apply.ts` mirrors `backend/core/src/apply.rs`), resync, reconnect, commands as promises.
 - `frontend/src/GameRoute.tsx` -- `/game/:code`: one socket, and the lobby, auction or standings page by phase.
 - `frontend/src/game/teams.ts` -- The field and lots turned into the `TeamInfo`/`PlayerInfo` shapes the pages draw.
+- `frontend/src/HomePage.tsx` -- Home: a menu on an old TV in a pixel-art room (`home/scene.ts` draws the room on a 480x300 canvas, dithered to one palette, shown at 3x).
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
 
 ## Commands

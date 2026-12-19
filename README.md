@@ -33,3 +33,12 @@ docker run -p 8000:8000 -v mma-data:/data march-madness-auction:latest
 
 Games are stored in `/data`. Behind a proxy, set `MMA_CLIENT_IP_HEADER` to the header
 that carries the visitor's address (for example `CF-Connecting-IP`).
+
+## License
+
+The code is under the [MIT License](LICENSE), except for these files, which it does not cover:
+
+- The home page's artwork and soundtrack, `frontend/src/home/scene.ts` and `frontend/src/home/sound.ts`, and the images in `frontend/src/images/`: all rights reserved.
+- Fonts, which keep their own licenses: Creepster, Jersey 10 and Silkscreen (SIL Open Font License 1.1, installed from npm), and the fonts in `frontend/public/fonts/` and `frontend/src/fonts/`.
+
+Not affiliated with or endorsed by the NCAA. March Madness is a registered trademark of the NCAA.

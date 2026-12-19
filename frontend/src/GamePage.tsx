@@ -1,5 +1,3 @@
-import { Typography } from "@mui/joy";
-import { Grid, Paper, Card } from "@mui/material";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import AuctionBiddingPanel from "./AuctionBiddingPanel";
@@ -1043,17 +1041,7 @@ function GamePage({ game, state }: GamePageProps) {
 
   return (
     <div id="outer-container" className="game-page-shell">
-      <Paper
-        elevation={0}
-        sx={{
-          minHeight: "calc(100vh - 48px)",
-          width: "min(1640px, 100%)",
-          padding: 0,
-          overflow: "visible",
-          backgroundColor: "transparent",
-          boxShadow: "none",
-        }}
-      >
+      <div className="game-page__panel">
         <div className="graveyard-bracket__header game-page__top-rail">
           <div className="graveyard-bracket__brand">
             <div className="graveyard-bracket__brand-main">Bracket</div>
@@ -1121,19 +1109,8 @@ function GamePage({ game, state }: GamePageProps) {
           </div>
         </div>
 
-        <Grid
-          container
-          spacing={2}
-          className="game-page__board"
-          sx={{
-            display: "flex",
-            justifyContent: "center",
-            alignItems: "flex-start",
-            flexDirection: "row",
-            minHeight: "100%",
-          }}
-        >
-          <Grid item xs={12} lg={2}>
+        <div className="game-page__board">
+          <div>
             <PlayersRail
               players={orderedPlayers}
               currentPlayerName={playerName}
@@ -1141,51 +1118,24 @@ function GamePage({ game, state }: GamePageProps) {
               currentBidder={currentBidder}
               onTogglePlayer={handleTogglePlayer}
             />
-          </Grid>
+          </div>
 
-          <Grid item xs={12} lg={8}>
-            <Grid
-              container
-              spacing={2}
-              sx={{
-                display: "flex",
-                justifyContent: "center",
-                alignItems: "center",
-              }}
-            >
-              <Grid item xs={12}>
-                <Card
-                  sx={{
-                    height: { xs: "540px", md: "760px", lg: "840px" },
-                    width: "100%",
-                    padding: 0,
-                    overflow: "hidden",
-                    backgroundColor: "transparent",
-                    border: 0,
-                    borderRadius: 0,
-                    boxShadow: "none",
-                  }}
-                >
-                  {allTeams.length > 0 ? (
-                    <Bracket
-                      all_teams={allTeams}
-                      selected_team={team}
-                      highlightedTeamKeys={highlightedTeamKeys}
-                      inspectedTeam={inspectedTeam}
-                      inspectedTeamTone={inspectedTeamTone}
-                      inspectedBundleSeed={inspectedBundleSeed}
-                    />
-                  ) : (
-                    <Typography sx={{ color: "white", padding: 2 }}>
-                      No teams available
-                    </Typography>
-                  )}
-                </Card>
-              </Grid>
-            </Grid>
-          </Grid>
+          <div className="game-page__bracket-card">
+            {allTeams.length > 0 ? (
+              <Bracket
+                all_teams={allTeams}
+                selected_team={team}
+                highlightedTeamKeys={highlightedTeamKeys}
+                inspectedTeam={inspectedTeam}
+                inspectedTeamTone={inspectedTeamTone}
+                inspectedBundleSeed={inspectedBundleSeed}
+              />
+            ) : (
+              <p className="game-page__empty">No teams available</p>
+            )}
+          </div>
 
-          <Grid item xs={12} lg={2}>
+          <div>
             <TeamsRail
               entries={uniqueTeamRailEntries}
               currentTeam={team}
@@ -1199,8 +1149,8 @@ function GamePage({ game, state }: GamePageProps) {
               onToggleSection={handleToggleTeamSection}
               onInspectTeam={handleInspectTeam}
             />
-          </Grid>
-        </Grid>
+          </div>
+        </div>
 
         <AuctionBiddingPanel
           currentHighestBid={currentHighestBid}
@@ -1214,7 +1164,7 @@ function GamePage({ game, state }: GamePageProps) {
           }
           onBid={handleBid}
         />
-      </Paper>
+      </div>
     </div>
   );
 }
