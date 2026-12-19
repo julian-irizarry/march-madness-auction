@@ -59,8 +59,8 @@ pub fn render() -> String {
         ErrorBody::decl(&cfg),
     ];
     let mut out = String::from(
-        "// Generated from the Rust types by crates/bindings. Don't edit by hand:\n\
-         // run `UPDATE_BINDINGS=1 cargo test -p mma-bindings`.\n",
+        "// Generated from the Rust types by backend/bindings. Don't edit by hand:\n\
+         // run `UPDATE_BINDINGS=1 cargo test -p mma-bindings` in backend/.\n",
     );
     for decl in decls {
         out.push('\n');

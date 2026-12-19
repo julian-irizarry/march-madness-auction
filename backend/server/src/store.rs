@@ -102,6 +102,11 @@ pub struct Store {
 }
 
 impl Store {
+    /// Closes every connection, so SQLite checkpoints and removes its WAL file.
+    pub async fn close(&self) {
+        self.pool.close().await;
+    }
+
     pub async fn open(path: &Path) -> StoreResult<Self> {
         let options = SqliteConnectOptions::new()
             .filename(path)

@@ -10,9 +10,9 @@ let
   # allowed after tip-off and a cookie that works over plain http.
   backendApp = pkgs.writeShellScriptBin "run-backend" ''
     REPO_ROOT="''${FLAKE_ROOT:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
-    cd "$REPO_ROOT"
+    cd "$REPO_ROOT/backend"
     export PATH=${rustPath}:$PATH
-    mkdir -p .dev
+    mkdir -p "$REPO_ROOT/.dev"
     export STATE_DIR="''${STATE_DIR:-$REPO_ROOT/.dev}"
     export MMA_SEASON="''${MMA_SEASON:-2026}"
     export MMA_IGNORE_CUTOFF="''${MMA_IGNORE_CUTOFF:-1}"
@@ -53,7 +53,7 @@ let
     REPO_ROOT="''${FLAKE_ROOT:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
     cd "$REPO_ROOT"
     # Compile first: the readiness probe would give up on a server still building.
-    PATH=${rustPath}:$PATH cargo build --release -p mma-server || exit 1
+    (cd backend && PATH=${rustPath}:$PATH cargo build --release -p mma-server) || exit 1
     ${pkgs.process-compose}/bin/process-compose up -f ${processComposeConfig}
   '';
 in

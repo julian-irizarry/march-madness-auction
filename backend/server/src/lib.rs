@@ -161,6 +161,7 @@ impl App {
     pub async fn stop(&self) {
         self.shutdown.send_replace(true);
         self.games.stopped().await;
+        self.store.close().await;
     }
 }
 

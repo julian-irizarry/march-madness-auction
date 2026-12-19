@@ -14,5 +14,5 @@ serde_json.workspace = true
 proptest.workspace = true
 
 [features]
-# TypeScript bindings for the frontend, made by crates/bindings.
+# TypeScript bindings for the frontend, made by backend/bindings.
 ts = ["dep:ts-rs"]

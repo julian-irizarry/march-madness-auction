@@ -1,5 +1,5 @@
 // The client's copy of core's `Game::apply`: folds one event into a game.
-// Kept in step with crates/core/src/game.rs; apply.test.ts replays a real log.
+// Kept in step with backend/core/src/apply.rs; apply.test.ts replays a real log.
 import type { Event, Game, LotState } from "../api/protocol";
 
 export function applyEvent(game: Game, event: Event): Game {

@@ -2,13 +2,6 @@
 {
   projectRootFile = "flake.nix";
 
-  # Python
-  programs.black.enable = true;
-  programs.isort = {
-    enable = true;
-    profile = "black";
-  };
-
   # Rust
   programs.rustfmt.enable = true;
 
@@ -26,8 +19,8 @@
       "frontend/node_modules/**"
       "package-lock.json"
       # Real API responses, kept minified as fetched.
-      "crates/*/tests/fixtures/**"
-      # Written by crates/bindings, which checks it byte for byte.
+      "backend/*/tests/fixtures/**"
+      # Written by backend/bindings, which checks it byte for byte.
       "frontend/src/api/protocol.ts"
     ];
   };

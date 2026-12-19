@@ -33,60 +33,60 @@
           };
         };
 
-        # The backend's Python dependencies come from nixpkgs, pinned by flake.lock.
-        pythonDeps =
-          ps: with ps; [
-            fastapi
-            uvicorn
-            requests
-            pydantic
-            python-dotenv
-            sqlalchemy
-            websockets
-          ];
-        pythonEnv = pkgs.python3.withPackages pythonDeps;
-        pythonTestEnv = pkgs.python3.withPackages (
-          ps:
-          pythonDeps ps
-          ++ [
-            ps.pytest
-            ps.httpx
-          ]
+        # The Rust workspace, built against the crates pinned in backend/Cargo.lock.
+        rust = {
+          cargoLock.lockFile = ./backend/Cargo.lock;
+          nativeBuildInputs = [ pkgs.pkg-config ];
+          # cargoSetupHook makes libsqlite3-sys link nixpkgs' SQLite instead of its bundled copy.
+          buildInputs = [ pkgs.sqlite ];
+        };
+
+        server = pkgs.rustPlatform.buildRustPackage (
+          rust
+          // {
+            pname = "mma-server";
+            version = "0.1.0";
+            src = ./backend;
+            cargoBuildFlags = [
+              "-p"
+              "mma-server"
+            ];
+            # The rust check runs the tests.
+            doCheck = false;
+          }
         );
 
         app = import ./nix/image.nix {
-          inherit pkgs pythonEnv;
+          inherit pkgs server;
           frontendSrc = ./frontend;
-          backendSrc = ./backend;
         };
 
         apps = import ./nix/apps.nix { inherit pkgs; };
 
-        # The Rust workspace (crates/), offline against the crates pinned in Cargo.lock.
-        rustSrc = pkgs.lib.fileset.toSource {
-          root = ./.;
-          fileset = pkgs.lib.fileset.unions [
-            ./Cargo.toml
-            ./Cargo.lock
-            ./crates
-            # crates/bindings checks the generated TypeScript is current.
-            ./frontend/src/api/protocol.ts
-          ];
-        };
+        # Clippy and every test, offline. bindings checks the generated TypeScript is current.
         rustCheck = pkgs.stdenv.mkDerivation {
           name = "rust-check";
-          src = rustSrc;
-          cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
-          nativeBuildInputs = with pkgs; [
-            rustPlatform.cargoSetupHook
-            cargo
-            rustc
-            clippy
-            pkg-config
-          ];
-          # cargoSetupHook makes libsqlite3-sys link nixpkgs' SQLite instead of its bundled copy.
-          buildInputs = [ pkgs.sqlite ];
+          src = pkgs.lib.fileset.toSource {
+            root = ./.;
+            fileset = pkgs.lib.fileset.unions [
+              ./backend
+              ./frontend/src/api/protocol.ts
+            ];
+          };
+          cargoRoot = "backend";
+          cargoDeps = pkgs.rustPlatform.importCargoLock rust.cargoLock;
+          nativeBuildInputs =
+            with pkgs;
+            [
+              rustPlatform.cargoSetupHook
+              cargo
+              rustc
+              clippy
+            ]
+            ++ rust.nativeBuildInputs;
+          inherit (rust) buildInputs;
           buildPhase = ''
+            cd backend
             cargo clippy --all-targets --offline -- -D warnings
             cargo test --offline
           '';
@@ -97,7 +97,6 @@
         devShells.default = pkgs.mkShell {
           inherit (gitHooksCheck) shellHook;
           buildInputs = [
-            pythonTestEnv
             pkgs.nodejs
             pkgs.process-compose
             pkgs.cargo
@@ -117,19 +116,14 @@
           git-hooks = gitHooksCheck;
           # Builds the frontend: TypeScript, the Vite build and the Vitest tests.
           inherit (app) frontend;
-          # Clippy and the tests for crates/.
           rust = rustCheck;
-          backend-tests = pkgs.runCommand "backend-tests" { nativeBuildInputs = [ pythonTestEnv ]; } ''
-            cp -r ${./backend} backend && chmod -R u+w backend && cd backend
-            python -m pytest -q -p no:cacheprovider
-            touch $out
-          '';
         };
 
         inherit apps;
 
         packages = {
-          inherit (app) frontend backend image;
+          inherit server;
+          inherit (app) frontend image;
           default = app.image;
         };
       }

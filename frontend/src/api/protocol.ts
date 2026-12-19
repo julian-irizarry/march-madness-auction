@@ -1,5 +1,5 @@
-// Generated from the Rust types by crates/bindings. Don't edit by hand:
-// run `UPDATE_BINDINGS=1 cargo test -p mma-bindings`.
+// Generated from the Rust types by backend/bindings. Don't edit by hand:
+// run `UPDATE_BINDINGS=1 cargo test -p mma-bindings` in backend/.
 
 export type GameCode = string;
 
