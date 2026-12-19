@@ -33,7 +33,8 @@
           };
         };
 
-        pythonEnv = pkgs.python312.withPackages (
+        # The backend's Python dependencies come from nixpkgs, pinned by flake.lock.
+        pythonDeps =
           ps: with ps; [
             fastapi
             uvicorn
@@ -42,6 +43,14 @@
             python-dotenv
             sqlalchemy
             websockets
+          ];
+        pythonEnv = pkgs.python3.withPackages pythonDeps;
+        pythonTestEnv = pkgs.python3.withPackages (
+          ps:
+          pythonDeps ps
+          ++ [
+            ps.pytest
+            ps.httpx
           ]
         );
 
@@ -57,9 +66,8 @@
         devShells.default = pkgs.mkShell {
           inherit (gitHooksCheck) shellHook;
           buildInputs = [
-            pythonEnv
-            pkgs.nodejs_20
-            pkgs.nodePackages.npm
+            pythonTestEnv
+            pkgs.nodejs
             pkgs.process-compose
             treefmtEval.config.build.wrapper
           ]
@@ -71,6 +79,13 @@
         checks = {
           formatting = treefmtEval.config.build.check self;
           git-hooks = gitHooksCheck;
+          # Builds the frontend: TypeScript, the Vite build and the Vitest tests.
+          inherit (app) frontend;
+          backend-tests = pkgs.runCommand "backend-tests" { nativeBuildInputs = [ pythonTestEnv ]; } ''
+            cp -r ${./backend} backend && chmod -R u+w backend && cd backend
+            python -m pytest -q -p no:cacheprovider
+            touch $out
+          '';
         };
 
         inherit apps;

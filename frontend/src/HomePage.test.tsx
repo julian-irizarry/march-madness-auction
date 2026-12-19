@@ -1,12 +1,12 @@
-import "@testing-library/jest-dom";
+import { type Mock, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import HomePage from "./HomePage";
 
-const mockNavigate = jest.fn();
+const mockNavigate = vi.fn();
 
-jest.mock("react-router-dom", () => ({
-  ...jest.requireActual("react-router-dom"),
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
   useNavigate: () => mockNavigate,
 }));
 
@@ -14,10 +14,10 @@ class MockAudio {
   loop = false;
   volume = 1;
   muted = false;
-  play = jest.fn().mockResolvedValue(undefined);
-  pause = jest.fn();
-  addEventListener = jest.fn();
-  removeEventListener = jest.fn();
+  play = vi.fn().mockResolvedValue(undefined);
+  pause = vi.fn();
+  addEventListener = vi.fn();
+  removeEventListener = vi.fn();
 }
 
 describe("HomePage", () => {
@@ -34,7 +34,7 @@ describe("HomePage", () => {
     Object.defineProperty(globalThis, "fetch", {
       configurable: true,
       writable: true,
-      value: jest.fn(),
+      value: vi.fn(),
     });
   });
 
@@ -58,7 +58,7 @@ describe("HomePage", () => {
   });
 
   it("creates a game and navigates to the lobby with the returned id", async () => {
-    (globalThis.fetch as jest.Mock).mockResolvedValue({
+    (globalThis.fetch as Mock).mockResolvedValue({
       ok: true,
       json: async () => ({ id: "ROOM42" }),
     });
@@ -72,16 +72,14 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
 
     await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledWith(
-        "http://127.0.0.1:8000/create-game/",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ player: "Ryan" }),
+      expect(globalThis.fetch).toHaveBeenCalledWith("/api/create-game/", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-      );
+        credentials: "include",
+        body: JSON.stringify({ player: "Ryan" }),
+      });
     });
 
     expect(mockNavigate).toHaveBeenCalledWith("/lobby", {
@@ -90,7 +88,7 @@ describe("HomePage", () => {
   });
 
   it("renders join errors returned by the backend", async () => {
-    (globalThis.fetch as jest.Mock).mockResolvedValue({
+    (globalThis.fetch as Mock).mockResolvedValue({
       ok: false,
       json: async () => ({ detail: "Game ID not found" }),
     });

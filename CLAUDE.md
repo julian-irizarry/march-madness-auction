@@ -14,7 +14,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 
 ## Key Patterns
 
-- `nix develop` provides all dev tooling (Python, Node, process-compose, treefmt)
+- `nix develop` provides all dev tooling (Python with pytest, Node, process-compose, treefmt)
 - `nix run .#dev` starts frontend + backend locally via process-compose; Vite proxies `/api` (including WebSockets) to the backend on port 8000
 - `nix build .#image` produces the Docker image
 - Releases: a bot comment on each PR into `main` has a checkbox; ticking it tags the merge commit (bump from the PR title: `feat:` minor, `type!:` major, else patch), then builds and pushes `ghcr.io/julian-irizarry/march-madness-auction:<tag>`. Pushing a `v*.*.*` tag by hand also releases. Logic in `.github/scripts/release.sh`.
@@ -40,7 +40,9 @@ nix run .#frontend       # Start frontend only
 nix run .#backend        # Start backend only
 nix build .#image        # Build the Docker image
 nix fmt                  # Format all code (treefmt)
-nix flake check          # Formatting and hook checks
+nix flake check          # Formatting, TypeScript, build, Vitest and pytest
+cd frontend && npm test  # Vitest only
+cd backend && pytest     # pytest only (in nix develop)
 ```
 
 ## Things to Know
@@ -49,7 +51,12 @@ nix flake check          # Formatting and hook checks
 - Run a single replica: game state and WebSocket connections live in one process.
 - WebSocket connections are managed per-game in `game_connections` dict in `api.py`.
 - `GET /api/health` is the liveness/readiness endpoint.
-- The `npmDepsHash` in `nix/image.nix` must be updated whenever `package-lock.json` changes.
+- The frontend's npm packages come from `package-lock.json` through `importNpmLock`, so there is no hash to update. `frontend/.npmrc` sets `legacy-peer-deps` for every npm run.
+- Python packages come from nixpkgs (`pkgs.python3` in `flake.nix`, pinned by `flake.lock`), not pip. Stay on nixpkgs' default Python: other versions aren't in the binary cache and CI would compile them.
+- Backend tests (`backend/tests`) fake `requests.get`, because importing `app.api` fetches the NCAA scoreboard. They run offline in the Nix sandbox.
+- Frontend tests use Vitest with jsdom (`vite.config.ts`); TypeScript skips `*.test.tsx`.
+- CI (`.github/workflows/ci.yml`): "Build and test" runs `nix flake check` and builds the image; "Vulnerabilities" scans the image with Trivy (accepted findings in `.trivyignore.yaml`, each with an expiry) and runs `npm audit`. Dependabot updates npm and Actions; `update-flake-lock.yml` bumps flake.lock monthly.
+- GitHub blocks `pull_request_target` on public repositories, so workflows use `pull_request`; fork PRs get a read-only token.
 - The backend is planned to migrate to Rust. When that happens, swap `pythonEnv` in `flake.nix` and the image's `Cmd` to use `crane` or `buildRustPackage`.
 - Domain is `mmauctiongame.com`, served through a Cloudflare Tunnel into the cluster.
-- Formatting uses treefmt-nix (black, isort, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.
+- Formatting uses treefmt-nix (black, isort with the black profile, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.

@@ -7,6 +7,8 @@ marker='<!-- release-bot -->'
 done_marker='<!-- release-bot:done -->'
 image="ghcr.io/${GITHUB_REPOSITORY,,}"
 
+conventional='^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-z0-9._/-]+\))?!?: .+'
+
 # Conventional-commit title -> major|minor|patch.
 bump_for() {
   local re='^([a-z]+)(\([^)]*\))?(!)?: '
@@ -60,10 +62,13 @@ offer() {
   fi
   bump=$(bump_for "${TITLE:?}")
   current=$(latest_tag)
+  local note=''
+  [[ $TITLE =~ $conventional ]] ||
+    note=$'\n> [!WARNING]\n> The title isn\'t [Conventional Commits](https://www.conventionalcommits.org) style, so this counts as a patch.\n'
   set_comment "$id" "$marker
 **Release:** the title makes this a **$bump** bump: ${current:-none yet} → **$(next_tag "${current:-v0.0.0}" "$bump")**.
 (\`feat:\` is minor, \`type!:\` is major, anything else is a patch.)
-
+$note
 - [$box] Release this pull request: tick before merging to release on merge, or after to release now."
 }
 
