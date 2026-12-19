@@ -80,7 +80,10 @@
             cargo
             rustc
             clippy
+            pkg-config
           ];
+          # cargoSetupHook makes libsqlite3-sys link nixpkgs' SQLite instead of its bundled copy.
+          buildInputs = [ pkgs.sqlite ];
           buildPhase = ''
             cargo clippy --all-targets --offline -- -D warnings
             cargo test --offline
