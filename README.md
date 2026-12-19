@@ -52,9 +52,10 @@ cd backend && cargo test   # Rust
 ## Continuous Integration
 
 - **Build and test** runs on every pull request and push to `main`: formatting, TypeScript, the Vite build, Vitest, clippy, the Rust tests, and the image build.
-- **Vulnerabilities** scans the image with Trivy and the npm packages with `npm audit`, on pull requests and weekly. Accepted findings live in `.trivyignore.yaml`, each with an expiry date.
+- **Vulnerabilities** scans the image with Trivy (including the crates compiled into the server), the npm packages with `npm audit`, and the Rust crates with `cargo deny` (RustSec advisories, licenses, sources; `backend/deny.toml`), on pull requests and weekly. Accepted image findings live in `.trivyignore.yaml`, each with an expiry date.
+- **CodeQL** analyzes the Actions workflows, the TypeScript and the Rust, on pull requests and weekly. It's a workflow rather than GitHub's default setup, which can't scan Rust.
 - **PR title** warns when a title isn't [Conventional Commits](https://www.conventionalcommits.org) style; it never fails.
-- Dependabot opens weekly updates for npm packages and GitHub Actions. Rust crates are pinned in `backend/Cargo.lock`; nixpkgs is bumped monthly by `update-flake-lock.yml` (close and reopen its pull request to run CI).
+- Dependabot opens weekly updates for npm packages and GitHub Actions, and one grouped PR a month for Rust crates (security fixes come right away). nixpkgs is bumped monthly by `update-flake-lock.yml` (close and reopen its pull request to run CI).
 
 ## Building the Image
 
@@ -115,6 +116,7 @@ backend/                      Rust workspace
     seasons.rs                  keeps the tournament current
     limits.rs, code.rs          rate limits; game codes and seat tokens
   bindings/                   Writes frontend/src/api/protocol.ts from the Rust types
+  deny.toml                   cargo-deny: advisories, allowed licenses, crate sources
 flake.nix                     Nix flake entry point
 nix/
   apps.nix                    Run targets + process-compose config
@@ -122,10 +124,11 @@ nix/
   treefmt.nix                 Formatter config
 .trivyignore.yaml             Accepted image findings, each with an expiry
 .github/
-  dependabot.yml              Weekly npm and Actions updates
+  dependabot.yml              Weekly npm and Actions updates, monthly Rust crates
   scripts/release.sh          Release bot: version bump and comment logic
   workflows/
     ci.yml                    Build and test, vulnerability scans
+    codeql.yml                CodeQL for Actions, TypeScript and Rust
     pr-title.yml              Warns on non-conventional PR titles
     release.yml               Release checkbox bot: tag, build and push the image
     update-flake-lock.yml     Monthly nixpkgs bump

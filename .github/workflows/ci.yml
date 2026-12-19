@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
-      # Formatting, TypeScript, the Vite build, Vitest and pytest.
+      # Formatting, TypeScript, the Vite build, Vitest, clippy and the Rust tests.
       - run: nix flake check -L
       - run: nix build -L .#image
 
@@ -39,7 +39,8 @@ jobs:
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - run: nix build .#image
 
-      # Python packages in the image, which Dependabot can't see.
+      # What ships: the crates compiled into mma-server (cargo-auditable lists them)
+      # and the rest of the image.
       - name: Scan the image
         run: |
           nix run nixpkgs#trivy -- image --input result --scanners vuln \
@@ -52,6 +53,12 @@ jobs:
         if: success() || failure()
         working-directory: frontend
         run: nix shell nixpkgs#nodejs -c npm audit --audit-level=high
+
+      # RustSec advisories (also unmaintained and yanked crates), licenses, sources.
+      - name: Check Rust crates
+        if: success() || failure()
+        working-directory: backend
+        run: nix shell nixpkgs#cargo-deny nixpkgs#cargo nixpkgs#rustc -c cargo deny check
 
       # Shows image findings in the Security tab; forks can't upload.
       - uses: github/codeql-action/upload-sarif@v4
