@@ -6,7 +6,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 
 ## Architecture
 
-- **Frontend:** React 18 + TypeScript + Vite + Material UI. SPA with react-router-dom. Talks to the backend over REST and WebSockets on its own origin, under `/api`.
+- **Frontend:** React 18 + TypeScript + Vite, plain CSS. SPA with react-router-dom. Talks to the backend over REST and WebSockets on its own origin, under `/api`.
 - **Backend:** `backend/`, a Cargo workspace. `mma-server` runs one task per live game and stores every event in SQLite (`STATE_DIR/mma.sqlite3`) before broadcasting it.
 - **Container:** one image. `mma-server` answers `/api` and serves the built frontend (from `FRONTEND_DIR`) for every other path.
 - **Hosting:** the homelab k3s cluster. The Kubernetes manifests live in the separate nix-homelab repo, which pins the image tag.

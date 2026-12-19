@@ -1090,3 +1090,43 @@
     grid-template-columns: 1fr;
   }
 }
+
+.game-page__panel {
+  min-height: calc(100vh - 48px);
+  width: min(1640px, 100%);
+}
+
+.game-page__board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+
+.game-page__bracket-card {
+  height: 540px;
+  overflow: hidden;
+}
+
+.game-page__empty {
+  margin: 0;
+  padding: 16px;
+  color: #fff;
+}
+
+@media (min-width: 900px) {
+  .game-page__bracket-card {
+    height: 760px;
+  }
+}
+
+@media (min-width: 1200px) {
+  .game-page__board {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 8fr) minmax(0, 2fr);
+  }
+
+  .game-page__bracket-card {
+    height: 840px;
+  }
+}

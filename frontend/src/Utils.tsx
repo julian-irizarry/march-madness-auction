@@ -141,10 +141,3 @@ export function GenerateRegionBracketData(regionTeams: TeamInfo[]): Match[] {
 
   return matches;
 }
-
-export function IntegrateMatchResults(
-  bracketMatches: Match[],
-  matchResults: Match[],
-): Match[] {
-  return bracketMatches;
-}
