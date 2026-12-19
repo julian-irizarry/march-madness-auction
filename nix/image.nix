@@ -9,10 +9,15 @@ let
     pname = "march-madness-frontend";
     version = "0.1.0";
     src = frontendSrc;
-    npmDepsHash = "sha256-fRPYGR0dgs9LRx5zyriya06LEXtlAXt5EI5mNzekAOw=";
-    npmDepsFetcherVersion = 2;
-    makeCacheWritable = true;
-    npmFlags = [ "--legacy-peer-deps" ];
+    # Reads package-lock.json directly, so lockfile updates need no hash here.
+    npmDeps = pkgs.importNpmLock { npmRoot = frontendSrc; };
+    npmConfigHook = pkgs.importNpmLock.npmConfigHook;
+    doCheck = true;
+    checkPhase = ''
+      runHook preCheck
+      npm test
+      runHook postCheck
+    '';
     installPhase = ''
       runHook preInstall
       cp -r dist $out
@@ -22,7 +27,7 @@ let
 
   backend = pkgs.runCommand "march-madness-backend" { } ''
     mkdir -p $out/app
-    cp -r ${backendSrc}/* $out/app/
+    cp -r ${backendSrc}/app $out/app/
   '';
 in
 {

@@ -1,0 +1,29 @@
+name: Update flake.lock
+
+# nixpkgs supplies the Python packages and toolchain, so it needs regular bumps.
+on:
+  schedule:
+    - cron: "23 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/update-flake-lock@main
+        with:
+          pr-title: "chore(deps): update flake.lock"
+          pr-labels: dependencies
+          # PRs opened with the workflow token don't start CI.
+          pr-body: |
+            Automated `nix flake update`.
+
+            Close and reopen this pull request to run CI: GitHub doesn't start workflows for pull requests opened by another workflow.
+
+            {{ env.GIT_COMMIT_MESSAGE }}

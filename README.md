@@ -41,6 +41,21 @@ To format the entire project manually:
 nix fmt
 ```
 
+### Tests
+
+```bash
+nix flake check            # everything CI's "Build and test" runs
+cd frontend && npm test    # Vitest
+cd backend && pytest       # pytest
+```
+
+## Continuous Integration
+
+- **Build and test** runs on every pull request and push to `main`: formatting, TypeScript, the Vite build, Vitest, pytest, and the image build.
+- **Vulnerabilities** scans the image's Python packages with Trivy and the npm packages with `npm audit`, on pull requests and weekly. Accepted findings live in `.trivyignore.yaml`, each with an expiry date.
+- **PR title** warns when a title isn't [Conventional Commits](https://www.conventionalcommits.org) style; it never fails.
+- Dependabot opens weekly updates for npm packages and GitHub Actions. Python packages come from nixpkgs, which `update-flake-lock.yml` bumps monthly (close and reopen its pull request to run CI).
+
 ## Building the Image
 
 One image holds both halves: FastAPI serves the API under `/api` and the built frontend everywhere else. It's built with Nix (no Dockerfiles):
@@ -70,9 +85,16 @@ nix/
   apps.nix                 # Run targets + process-compose config
   image.nix                # Frontend build and the container image
   treefmt.nix              # Formatter/linter config
-frontend/                  # React/TypeScript/Vite
+frontend/                  # React/TypeScript/Vite, Vitest tests next to the pages
 backend/                   # Python/FastAPI
-.github/workflows/
-  release.yml              # Release checkbox bot: tag, build and push the image
-  scripts/release.sh       # Its version bump and comment logic
+  tests/                   # pytest
+.trivyignore.yaml          # Accepted image findings, each with an expiry
+.github/
+  dependabot.yml           # Weekly npm and Actions updates
+  scripts/release.sh       # Release bot: version bump and comment logic
+  workflows/
+    ci.yml                 # Build and test, vulnerability scans
+    pr-title.yml           # Warns on non-conventional PR titles
+    release.yml            # Release checkbox bot: tag, build and push the image
+    update-flake-lock.yml  # Monthly nixpkgs bump
 ```

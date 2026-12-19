@@ -1,13 +1,13 @@
-import "@testing-library/jest-dom";
+import { type Mock, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
 import LobbyPage from "./LobbyPage";
 
-const mockNavigate = jest.fn();
-const mockUseLocation = jest.fn();
+const mockNavigate = vi.fn();
+const mockUseLocation = vi.fn();
 
-jest.mock("react-router-dom", () => ({
-  ...jest.requireActual("react-router-dom"),
+vi.mock("react-router-dom", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("react-router-dom")>()),
   useNavigate: () => mockNavigate,
   useLocation: () => mockUseLocation(),
 }));
@@ -17,8 +17,8 @@ class MockWebSocket {
 
   url: string;
   onmessage: ((event: { data: string }) => void) | null = null;
-  send = jest.fn();
-  close = jest.fn();
+  send = vi.fn();
+  close = vi.fn();
 
   constructor(url: string) {
     this.url = url;

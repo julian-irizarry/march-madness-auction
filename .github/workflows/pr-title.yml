@@ -1,0 +1,26 @@
+name: PR title
+
+# Warns, never fails: the release bump comes from the title (see release.yml).
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: Conventional title
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          types='feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert'
+          if [[ $TITLE =~ ^($types)(\([a-z0-9._/-]+\))?!?:\ .+ ]]; then
+            echo "Title is conventional: $TITLE" >>"$GITHUB_STEP_SUMMARY"
+          else
+            msg="\"$TITLE\" isn't a Conventional Commits title (type(scope): summary, types $types). It will release as a patch."
+            echo "::warning title=PR title::$msg"
+            echo "⚠️ $msg" >>"$GITHUB_STEP_SUMMARY"
+          fi

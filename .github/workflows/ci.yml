@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # New advisories appear against code that hasn't changed.
+  schedule:
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Build and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      # Formatting, TypeScript, the Vite build, Vitest and pytest.
+      - run: nix flake check -L
+      - run: nix build -L .#image
+
+  vulnerabilities:
+    name: Vulnerabilities
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: DeterminateSystems/nix-installer-action@main
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+      - run: nix build .#image
+
+      # Python packages in the image, which Dependabot can't see.
+      - name: Scan the image
+        run: |
+          nix run nixpkgs#trivy -- image --input result --scanners vuln \
+            --format sarif --output trivy.sarif
+          nix run nixpkgs#trivy -- image --input result --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed --exit-code 1 \
+            --ignorefile .trivyignore.yaml
+
+      - name: Audit npm packages
+        if: success() || failure()
+        working-directory: frontend
+        run: nix shell nixpkgs#nodejs -c npm audit --audit-level=high
+
+      # Shows image findings in the Security tab; forks can't upload.
+      - uses: github/codeql-action/upload-sarif@v3
+        if: (success() || failure()) && github.event_name != 'pull_request'
+        with:
+          sarif_file: trivy.sarif
+          category: trivy-image

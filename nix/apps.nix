@@ -17,7 +17,7 @@ let
         };
       };
       frontend = {
-        command = "${pkgs.nodejs_20}/bin/npm install && ${pkgs.nodejs_20}/bin/npm run dev";
+        command = "${pkgs.nodejs}/bin/npm install && ${pkgs.nodejs}/bin/npm run dev";
         working_dir = "./frontend";
       };
     };
@@ -26,8 +26,8 @@ let
   frontendApp = pkgs.writeShellScriptBin "run-frontend" ''
     REPO_ROOT="''${FLAKE_ROOT:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
     cd "$REPO_ROOT/frontend"
-    ${pkgs.nodejs_20}/bin/npm install
-    ${pkgs.nodejs_20}/bin/npm run dev
+    ${pkgs.nodejs}/bin/npm install
+    ${pkgs.nodejs}/bin/npm run dev
   '';
 
   backendApp = pkgs.writeShellScriptBin "run-backend" ''

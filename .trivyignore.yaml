@@ -1,0 +1,10 @@
+# Findings the image scan in ci.yml accepts. Each expires so it gets looked at again.
+vulnerabilities:
+  - id: CVE-2026-97687
+    paths: ["**/urllib3-*.dist-info/METADATA"]
+    expired_at: 2027-01-31
+    statement: urllib3 2.8.0 isn't in nixpkgs yet; the app configures no HTTPS proxy.
+  - id: CVE-2026-97689
+    paths: ["**/urllib3-*.dist-info/METADATA"]
+    expired_at: 2027-01-31
+    statement: urllib3 2.8.0 isn't in nixpkgs yet; only parses responses from data.ncaa.com.
