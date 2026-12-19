@@ -27,6 +27,8 @@
       "package-lock.json"
       # Real API responses, kept minified as fetched.
       "crates/*/tests/fixtures/**"
+      # Written by crates/bindings, which checks it byte for byte.
+      "frontend/src/api/protocol.ts"
     ];
   };
 

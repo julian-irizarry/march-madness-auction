@@ -1,32 +1,24 @@
 import { Typography } from "@mui/joy";
 import { Grid, Paper, Card } from "@mui/material";
-import { useLocation, useNavigate } from "react-router-dom";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import AuctionBiddingPanel from "./AuctionBiddingPanel";
 import Bracket from "./Bracket";
+import { describeOutcome } from "./game/messages";
 import {
-  PlayerInfo,
-  TeamInfo,
-  BACKEND_HTTP_URL,
-  BACKEND_WS_URL,
-  normalizeTeamKey,
-} from "./Utils";
+  allTeams as listTeams,
+  logoUrl,
+  lotTeam,
+  playerInfos as buildPlayers,
+  remainingTeams as upcomingTeams,
+  teamNames,
+} from "./game/teams";
+import { type GameState, type UseGame, useTicker } from "./game/useGame";
+import { PlayerInfo, TeamInfo, normalizeTeamKey } from "./Utils";
 
 import "./css/App.css";
 import "./css/Fonts.css";
 import "./css/GamePage.css";
-
-type WebSocketMessage = {
-  players?: Map<string, PlayerInfo>;
-  bid?: number;
-  current_bidder?: string;
-  countdown?: number;
-  team?: TeamInfo;
-  log?: string;
-  remaining?: TeamInfo[];
-  all_teams?: TeamInfo[];
-};
 
 type AvailabilityFilter = "all" | "available" | "sold";
 type TeamRailStatus = "live" | "available" | "sold";
@@ -85,11 +77,14 @@ function formatCurrency(value?: number) {
   return `$${Math.max(0, Math.round(value)).toLocaleString()}`;
 }
 
-function getTeamLogoUrl(urlName?: string) {
-  return urlName
-    ? `https://i.turner.ncaa.com/sites/default/files/images/logos/schools/bgl/${urlName}.svg`
-    : "";
-}
+const getTeamLogoUrl = logoUrl;
+
+const EMPTY_TEAM: TeamInfo = {
+  shortName: "",
+  urlName: "",
+  seed: -1,
+  region: "",
+};
 
 function getTeamCountLabel(teamCount: number) {
   return `${teamCount} TEAM${teamCount === 1 ? "" : "S"}`;
@@ -101,25 +96,6 @@ function isSeedBundleTeam(team?: Pick<TeamInfo, "region" | "seed"> | null) {
   }
 
   return team.region === "bundle" && (team.seed === 15 || team.seed === 16);
-}
-
-function getAuctionRoundKey(
-  team?: Pick<TeamInfo, "shortName" | "urlName" | "region" | "seed"> | null,
-) {
-  if (!team) {
-    return "";
-  }
-
-  if (team.seed === 15 || team.seed === 16) {
-    return `bundle:${team.seed}`;
-  }
-
-  return normalizeTeamKey(team);
-}
-
-function countAuctionRounds(teams: TeamInfo[]) {
-  return new Set(teams.map((team) => getAuctionRoundKey(team)).filter(Boolean))
-    .size;
 }
 
 function getTeamDisplayName(
@@ -749,178 +725,63 @@ function TeamsRail(props: TeamsRailProps) {
   );
 }
 
-function useGameWebSocket(gameId: string | null) {
-  const [wsData, setWsData] = useState<WebSocketMessage>({});
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!gameId) return;
-
-    const ws = new WebSocket(`${BACKEND_WS_URL}/ws/${gameId}`);
-
-    ws.onerror = (socketError) => {
-      setError("WebSocket connection error");
-      console.error("WebSocket error:", socketError);
-    };
-
-    ws.onclose = () => {
-      setError("WebSocket connection closed");
-    };
-
-    ws.onmessage = (event) => {
-      if (event.data === "gameStarted") {
-        return;
-      }
-
-      try {
-        const data: WebSocketMessage = JSON.parse(event.data);
-        console.log("DATA", data);
-
-        if ("players" in data && data.players) {
-          const players = new Map<string, PlayerInfo>();
-          Object.entries(data.players).forEach(
-            ([key, tempPlayer]: [string, any]) => {
-              players.set(key, {
-                name: tempPlayer.name,
-                gameId: tempPlayer.gameId,
-                balance: parseInt(tempPlayer.balance),
-                points: parseInt(tempPlayer.points),
-                teams: Object.values(tempPlayer.teams).map((tempTeam: any) => ({
-                  shortName: tempTeam.shortName,
-                  urlName: tempTeam.urlName,
-                  seed: tempTeam.seed,
-                  region: tempTeam.region,
-                  purchasePrice: tempTeam.purchasePrice,
-                })),
-              });
-            },
-          );
-          setWsData((prev: WebSocketMessage) => ({ ...prev, players }));
-        } else if ("bid" in data) {
-          setWsData((prev: WebSocketMessage) => ({ ...prev, bid: data.bid }));
-        } else if ("current_bidder" in data) {
-          setWsData((prev: WebSocketMessage) => ({
-            ...prev,
-            current_bidder: data.current_bidder || "",
-          }));
-        } else if ("countdown" in data) {
-          setWsData((prev: WebSocketMessage) => ({
-            ...prev,
-            countdown: data.countdown,
-          }));
-        } else if ("team" in data && data.team) {
-          const currentTeam = data.team as TeamInfo;
-          setWsData((prev: WebSocketMessage) => ({
-            ...prev,
-            team: {
-              shortName: currentTeam.shortName,
-              urlName: currentTeam.urlName,
-              seed: currentTeam.seed,
-              region: currentTeam.region,
-            },
-          }));
-        } else if ("log" in data) {
-          setWsData((prev: WebSocketMessage) => ({ ...prev, log: data.log }));
-        } else if ("remaining" in data && data.remaining) {
-          const remaining = data.remaining.map(
-            (tempTeam: { [key: string]: any }) => ({
-              shortName: tempTeam.shortName,
-              urlName: tempTeam.urlName,
-              seed: tempTeam.seed,
-              region: tempTeam.region,
-            }),
-          );
-          setWsData((prev: WebSocketMessage) => ({ ...prev, remaining }));
-        } else if ("all_teams" in data && data.all_teams) {
-          const nextAllTeams = data.all_teams.map(
-            (tempTeam: { [key: string]: any }) => ({
-              shortName: tempTeam.shortName,
-              urlName: tempTeam.urlName,
-              seed: tempTeam.seed,
-              region: tempTeam.region,
-            }),
-          );
-          setWsData((prev: WebSocketMessage) => ({
-            ...prev,
-            all_teams: nextAllTeams,
-          }));
-        }
-      } catch (parseError) {
-        console.error("Error parsing WebSocket message:", parseError);
-        setError("Invalid message format received");
-      }
-    };
-
-    return () => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
-    };
-  }, [gameId]);
-
-  return { wsData, error };
+interface GamePageProps {
+  game: UseGame;
+  state: GameState;
 }
 
-function GamePage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [gameId, setGameId] = useState<string | null>(
-    location.state?.gameId || null,
-  );
-  const [playerName, setPlayerName] = useState<string>(
-    location.state?.playerName || "",
-  );
+function GamePage({ game, state }: GamePageProps) {
+  const gameId = state.code;
+  const g = state.game;
+  const { field } = state;
+  const auction = g.phase.phase === "auction" ? g.phase : null;
+  const you = state.you;
+  const playerName = you !== null ? (g.players[you]?.name ?? "") : "";
+  const isHost = you !== null && you === g.host;
+  const paused = auction?.paused ?? null;
 
-  // If no state from navigation, try to recover from session cookie
-  useEffect(() => {
-    if (location.state?.gameId) return;
-    const recover = async () => {
-      try {
-        const response = await fetch(`${BACKEND_HTTP_URL}/rejoin/`, {
-          credentials: "include",
-        });
-        if (response.ok) {
-          const data = await response.json();
-          if (data.phase === "ended") {
-            navigate("/view", { state: { gameId: data.gameId } });
-            return;
-          }
-          if (data.phase === "lobby") {
-            navigate("/lobby", {
-              state: {
-                gameId: data.gameId,
-                isCreator: data.isCreator,
-                playerName: data.playerName,
-              },
-            });
-            return;
-          }
-          setGameId(data.gameId);
-          setPlayerName(data.playerName);
-        } else {
-          navigate("/");
-        }
-      } catch {
-        navigate("/");
-      }
-    };
-    recover();
-  }, [location.state, navigate]);
-
-  const [currentHighestBid, setCurrentHighestBid] = useState<number>(0);
-  const [currentBidder, setCurrentBidder] = useState("");
-  const [countdown, setCountdown] = useState(10);
-  const [playerInfos, setPlayerInfos] = useState<Map<string, PlayerInfo>>(
-    new Map(),
+  const names = useMemo(() => teamNames(game.matches), [game.matches]);
+  const allTeams = useMemo(() => listTeams(field, names), [field, names]);
+  const playerInfos = useMemo(
+    () => buildPlayers(g, field, names, gameId, game.matches, state.standings),
+    [g, field, names, gameId, game.matches, state.standings],
   );
-  const [team, setTeam] = useState<TeamInfo>({
-    shortName: "",
-    urlName: "",
-    seed: -1,
-    region: "",
-  });
-  const [remainingTeams, setRemainingTeams] = useState<TeamInfo[]>([]);
-  const [allTeams, setAllTeams] = useState<TeamInfo[]>([]);
+  const remainingTeams = useMemo(
+    () => upcomingTeams(g, field, names),
+    [g, field, names],
+  );
+  const lotOnBlock =
+    auction && auction.lot.state !== "between"
+      ? g.lots.find((l) => l.id === auction.order[auction.index])
+      : undefined;
+  const team = useMemo(
+    () => (lotOnBlock ? lotTeam(lotOnBlock, field, names) : EMPTY_TEAM),
+    [lotOnBlock, field, names],
+  );
+  const high = auction?.lot.state === "bidding" ? auction.lot.high : null;
+  const currentHighestBid = high?.amount ?? 0;
+  const currentBidder = high ? (g.players[high.player]?.name ?? "") : "";
+
+  // Deadlines are server timestamps; each browser counts down on its own.
+  useTicker(Boolean(auction) && paused === null);
+  const msLeft = auction ? (paused ?? auction.lot.deadline - game.now()) : 0;
+  const countdown = Math.max(0, Math.ceil(msLeft / 1000));
+
+  const handleBid = async (amount: number) => {
+    if (!auction) {
+      return null;
+    }
+    const lot = auction.order[auction.index];
+    return describeOutcome(await game.send({ cmd: "bid", lot, amount }));
+  };
+  const [hostMessage, setHostMessage] = useState("");
+  const handlePauseToggle = async () => {
+    const outcome = await game.send({
+      cmd: paused === null ? "pause" : "resume",
+    });
+    setHostMessage(describeOutcome(outcome) ?? "");
+  };
+
   const [expandedPlayerName, setExpandedPlayerName] = useState<string | null>(
     null,
   );
@@ -940,75 +801,15 @@ function GamePage() {
   );
   const lastAutoOpenedTeamKey = useRef("");
 
-  const { wsData, error } = useGameWebSocket(gameId);
-
-  useEffect(() => {
-    if (wsData.team) {
-      setCurrentHighestBid(0);
-      setCurrentBidder("");
-    }
-  }, [wsData.team]);
-
-  useEffect(() => {
-    if (wsData.players !== undefined) {
-      setPlayerInfos(wsData.players);
-    }
-    if (wsData.bid !== undefined) {
-      setCurrentHighestBid(wsData.bid);
-    }
-    if (wsData.current_bidder !== undefined) {
-      setCurrentBidder(wsData.current_bidder);
-    }
-    if (wsData.countdown !== undefined) {
-      setCountdown(wsData.countdown);
-    }
-    if (wsData.team !== undefined) {
-      setTeam(wsData.team);
-    }
-    if (wsData.log !== undefined) {
-      console.log("Auction log:", wsData.log);
-    }
-    if (wsData.remaining !== undefined) {
-      setRemainingTeams(wsData.remaining);
-    }
-    if (wsData.all_teams !== undefined) {
-      setAllTeams(wsData.all_teams);
-    }
-  }, [
-    wsData.players,
-    wsData.bid,
-    wsData.current_bidder,
-    wsData.countdown,
-    wsData.team,
-    wsData.log,
-    wsData.remaining,
-    wsData.all_teams,
-    error,
-  ]);
-
   useEffect(() => {
     if (expandedPlayerName && !playerInfos.has(expandedPlayerName)) {
       setExpandedPlayerName(null);
     }
   }, [expandedPlayerName, playerInfos]);
 
-  const isAuctionLive = remainingTeams.length > 0 || Boolean(team.shortName);
-  const totalAuctions = useMemo(() => countAuctionRounds(allTeams), [allTeams]);
-  const auctionNumber = useMemo(() => {
-    if (totalAuctions === 0) {
-      return 0;
-    }
-
-    const remainingAuctionRounds = countAuctionRounds(remainingTeams);
-    if (!isAuctionLive && remainingAuctionRounds === 0) {
-      return totalAuctions;
-    }
-
-    return Math.min(
-      totalAuctions,
-      Math.max(1, totalAuctions - remainingAuctionRounds),
-    );
-  }, [isAuctionLive, remainingTeams, totalAuctions]);
+  const isAuctionLive = Boolean(auction);
+  const totalAuctions = auction?.order.length ?? g.lots.length;
+  const auctionNumber = auction ? auction.index + 1 : totalAuctions;
   const activePlayerBalance = playerName
     ? playerInfos.get(playerName)?.balance || 0
     : 0;
@@ -1240,10 +1041,6 @@ function GamePage() {
     }
   };
 
-  if (!gameId) {
-    return null;
-  }
-
   return (
     <div id="outer-container" className="game-page-shell">
       <Paper
@@ -1269,7 +1066,7 @@ function GamePage() {
               <span className="graveyard-bracket__meta-divider">•</span>
               <span className="graveyard-bracket__meta-label">Auction</span>
               <span className="graveyard-bracket__meta-value">
-                {auctionNumber}/{totalAuctions || allTeams.length}
+                {auctionNumber}/{totalAuctions}
               </span>
             </div>
 
@@ -1301,9 +1098,26 @@ function GamePage() {
                 aria-hidden="true"
               />
               <span className="graveyard-bracket__meta-label">
-                {isAuctionLive ? "LIVE" : "DONE"}
+                {paused !== null ? "PAUSED" : isAuctionLive ? "LIVE" : "DONE"}
               </span>
             </div>
+
+            {isHost && isAuctionLive ? (
+              <div className="graveyard-bracket__meta-chip">
+                <button
+                  type="button"
+                  className="graveyard-bracket__copy-button"
+                  onClick={handlePauseToggle}
+                >
+                  {paused === null ? "Pause" : "Resume"}
+                </button>
+                {hostMessage ? (
+                  <span className="graveyard-bracket__meta-label" role="alert">
+                    {hostMessage}
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -1389,13 +1203,16 @@ function GamePage() {
         </Grid>
 
         <AuctionBiddingPanel
-          gameId={gameId}
-          playerName={playerName}
           currentHighestBid={currentHighestBid}
           currentBidder={currentBidder}
           countdown={countdown}
           balance={activePlayerBalance}
           team={team}
+          canBid={you !== null && paused === null}
+          disabledLabel={
+            you === null ? "Watching" : paused !== null ? "Paused" : undefined
+          }
+          onBid={handleBid}
         />
       </Paper>
     </div>

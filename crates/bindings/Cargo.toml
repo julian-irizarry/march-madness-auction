@@ -1,0 +1,12 @@
+[package]
+name = "mma-bindings"
+version = "0.1.0"
+description = "The frontend's TypeScript types, generated from the Rust protocol types."
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+mma-core = { path = "../core", features = ["ts"] }
+mma-tournament = { path = "../tournament", features = ["ts"] }
+mma-server = { path = "../server", features = ["ts"] }
+ts-rs = "12"

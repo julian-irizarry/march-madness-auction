@@ -7,20 +7,25 @@ pub type Millis = i64;
 pub type Dollars = u32;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct PlayerId(pub u32);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct LotId(pub u16);
 
 /// A round-of-64 line of the bracket, 0 to 63.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct SlotId(pub u8);
 
 /// NCAA's stable short name for a school, such as `gonzaga`.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct TeamId(pub String);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Scoring {
     /// One point per win, whatever the round.
@@ -41,6 +46,7 @@ impl Scoring {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Settings {
     pub budget: Dollars,
     /// A bid keeps the lot open at least this long.
@@ -78,6 +84,7 @@ impl Settings {
 
 /// One round-of-64 line. Before the First Four is played a line holds both play-in teams.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Slot {
     pub id: SlotId,
     pub region: String,
@@ -87,6 +94,7 @@ pub struct Slot {
 
 /// The tournament field as the auction sees it: the 64 round-of-64 lines.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Field {
     pub slots: Vec<Slot>,
 }
@@ -96,6 +104,7 @@ pub const BUNDLED_SEEDS: [u8; 2] = [15, 16];
 
 /// What is sold: one slot, or every slot of a bundled seed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Lot {
     pub id: LotId,
     pub slots: Vec<SlotId>,

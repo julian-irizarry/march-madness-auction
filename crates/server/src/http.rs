@@ -10,16 +10,17 @@ use axum::http::{HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{AppendHeaders, IntoResponse, Response};
 use axum::{Json, Router};
-use mma_core::{Game, Millis, PlayerId, Reject, Settings, standings};
+use mma_core::{Game, Millis, PlayerId, Reject, standings};
 use mma_tournament::Match;
-use serde::{Deserialize, Serialize};
-use serde_json::json;
 
 use crate::App;
 use crate::code::{GameCode, Token, hash_token, looks_like_token};
 use crate::config::Config;
 use crate::games::Failure;
-use crate::protocol::{ServerMessage, View};
+use crate::protocol::{
+    ApiErrorKind, CreateBody, ErrorBody, JoinBody, SeasonInfo, SeasonMatches, Seat, ServerMessage,
+    View,
+};
 use crate::seasons::YEARS;
 
 const COOKIE_NAME: &str = "mma";
@@ -73,33 +74,27 @@ impl From<Failure> for ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        let (status, body) = match &self {
-            ApiError::NotFound => (StatusCode::NOT_FOUND, json!({ "error": "not_found" })),
-            ApiError::Forbidden => (
-                StatusCode::FORBIDDEN,
-                json!({ "error": "forbidden_origin" }),
-            ),
-            ApiError::RateLimited(_) => (
-                StatusCode::TOO_MANY_REQUESTS,
-                json!({ "error": "rate_limited" }),
-            ),
-            ApiError::Rejected(reject) => {
-                let mut body = serde_json::to_value(reject).unwrap_or_default();
-                body["error"] = "rejected".into();
-                (StatusCode::CONFLICT, body)
-            }
-            ApiError::Unavailable => (
-                StatusCode::SERVICE_UNAVAILABLE,
-                json!({ "error": "unavailable" }),
-            ),
-            ApiError::Busy => (StatusCode::SERVICE_UNAVAILABLE, json!({ "error": "busy" })),
+        let (status, error) = match &self {
+            ApiError::NotFound => (StatusCode::NOT_FOUND, ApiErrorKind::NotFound),
+            ApiError::Forbidden => (StatusCode::FORBIDDEN, ApiErrorKind::ForbiddenOrigin),
+            ApiError::RateLimited(_) => (StatusCode::TOO_MANY_REQUESTS, ApiErrorKind::RateLimited),
+            ApiError::Rejected(_) => (StatusCode::CONFLICT, ApiErrorKind::Rejected),
+            ApiError::Unavailable => (StatusCode::SERVICE_UNAVAILABLE, ApiErrorKind::Unavailable),
+            ApiError::Busy => (StatusCode::SERVICE_UNAVAILABLE, ApiErrorKind::Busy),
         };
-        let mut response = (status, Json(body)).into_response();
-        if let ApiError::RateLimited(ms) = self {
-            let secs = (ms + 999) / 1000;
+        let retry = match &self {
+            ApiError::RateLimited(ms) => Some(((ms + 999) / 1000).max(1)),
+            _ => None,
+        };
+        let reject = match self {
+            ApiError::Rejected(reject) => Some(reject),
+            _ => None,
+        };
+        let mut response = (status, Json(ErrorBody { error, reject })).into_response();
+        if let Some(secs) = retry {
             response
                 .headers_mut()
-                .insert(RETRY_AFTER, HeaderValue::from(secs.max(1)));
+                .insert(RETRY_AFTER, HeaderValue::from(secs));
         }
         response
     }
@@ -220,19 +215,6 @@ async fn health() -> &'static str {
     "ok"
 }
 
-#[derive(Serialize)]
-struct SeasonInfo {
-    year: i32,
-    now: Millis,
-    /// The 64 lines are known, so games can be made.
-    field: bool,
-    /// The first round-of-64 tip-off, after which games can't start.
-    cutoff: Option<Millis>,
-    /// A game made now could still start.
-    open: bool,
-    over: bool,
-}
-
 async fn season(
     State(app): State<App>,
     ClientIp(ip): ClientIp,
@@ -256,12 +238,6 @@ async fn season(
     }))
 }
 
-#[derive(Serialize)]
-struct SeasonMatches {
-    year: i32,
-    matches: Vec<Match>,
-}
-
 async fn season_matches(
     State(app): State<App>,
     ClientIp(ip): ClientIp,
@@ -279,25 +255,6 @@ async fn season_matches(
     let mut matches: Vec<Match> = t.matches.values().cloned().collect();
     matches.sort_by_key(|m| (m.starts_at, m.round));
     Ok(Json(SeasonMatches { year, matches }))
-}
-
-#[derive(Deserialize)]
-struct CreateBody {
-    name: String,
-    #[serde(default)]
-    settings: Option<Settings>,
-}
-
-#[derive(Deserialize)]
-struct JoinBody {
-    name: String,
-}
-
-/// Where the browser now sits: the cookie that goes with it is set alongside.
-#[derive(Serialize)]
-struct Seat {
-    code: GameCode,
-    player: PlayerId,
 }
 
 async fn create(

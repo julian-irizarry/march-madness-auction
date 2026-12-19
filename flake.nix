@@ -60,7 +60,7 @@
           backendSrc = ./backend;
         };
 
-        apps = import ./nix/apps.nix { inherit pkgs pythonEnv; };
+        apps = import ./nix/apps.nix { inherit pkgs; };
 
         # The Rust workspace (crates/), offline against the crates pinned in Cargo.lock.
         rustSrc = pkgs.lib.fileset.toSource {
@@ -69,6 +69,8 @@
             ./Cargo.toml
             ./Cargo.lock
             ./crates
+            # crates/bindings checks the generated TypeScript is current.
+            ./frontend/src/api/protocol.ts
           ];
         };
         rustCheck = pkgs.stdenv.mkDerivation {

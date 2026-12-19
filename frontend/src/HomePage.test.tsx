@@ -31,6 +31,7 @@ describe("HomePage", () => {
 
   beforeEach(() => {
     mockNavigate.mockReset();
+    localStorage.clear();
     Object.defineProperty(globalThis, "fetch", {
       configurable: true,
       writable: true,
@@ -57,10 +58,10 @@ describe("HomePage", () => {
     expect(screen.getByLabelText(/game id/i)).toBeInTheDocument();
   });
 
-  it("creates a game and navigates to the lobby with the returned id", async () => {
+  it("creates a game and opens it by code", async () => {
     (globalThis.fetch as Mock).mockResolvedValue({
       ok: true,
-      json: async () => ({ id: "ROOM42" }),
+      json: async () => ({ code: "K7P2QX", player: 0 }),
     });
 
     render(<HomePage />);
@@ -72,25 +73,22 @@ describe("HomePage", () => {
     fireEvent.click(screen.getByRole("button", { name: /^create$/i }));
 
     await waitFor(() => {
-      expect(globalThis.fetch).toHaveBeenCalledWith("/api/create-game/", {
+      expect(mockNavigate).toHaveBeenCalledWith("/game/K7P2QX");
+    });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/games",
+      expect.objectContaining({
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ player: "Ryan" }),
-      });
-    });
-
-    expect(mockNavigate).toHaveBeenCalledWith("/lobby", {
-      state: { gameId: "ROOM42", isCreator: true, playerName: "Ryan" },
-    });
+        body: JSON.stringify({ name: "Ryan" }),
+      }),
+    );
+    expect(JSON.parse(localStorage.getItem("mma:games")!)).toEqual(["K7P2QX"]);
   });
 
-  it("renders join errors returned by the backend", async () => {
+  it("explains why the server refused a join", async () => {
     (globalThis.fetch as Mock).mockResolvedValue({
       ok: false,
-      json: async () => ({ detail: "Game ID not found" }),
+      json: async () => ({ error: "rejected", reason: "name_taken" }),
     });
 
     render(<HomePage />);
@@ -100,12 +98,39 @@ describe("HomePage", () => {
       target: { value: "Ryan" },
     });
     fireEvent.change(screen.getByLabelText(/game id/i), {
-      target: { value: "BAD123" },
+      target: { value: "k7p2qx" },
     });
     fireEvent.click(screen.getByRole("button", { name: /^join$/i }));
 
     await waitFor(() => {
-      expect(screen.getByRole("alert")).toHaveTextContent("Game ID not found");
+      expect(screen.getByRole("alert")).toHaveTextContent(
+        "Someone in this game already has that name.",
+      );
     });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/games/K7P2QX/join",
+      expect.anything(),
+    );
+  });
+
+  it("checks the code before asking the server", () => {
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: /view game/i }));
+    fireEvent.change(screen.getByLabelText(/game id/i), {
+      target: { value: "BAD1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^view$/i }));
+
+    expect(screen.getByRole("alert")).toHaveTextContent(/six letters/i);
+    expect(globalThis.fetch).not.toHaveBeenCalled();
+  });
+
+  it("offers a way back to games this browser joined", () => {
+    localStorage.setItem("mma:games", JSON.stringify(["K7P2QX"]));
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: /back to k7p2qx/i }));
+    expect(mockNavigate).toHaveBeenCalledWith("/game/K7P2QX");
   });
 });

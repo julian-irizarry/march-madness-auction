@@ -1,18 +1,20 @@
 import React from "react";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Navigate,
+  Routes,
+  Route,
+} from "react-router-dom";
 import HomePage from "./HomePage";
-import LobbyPage from "./LobbyPage";
-import GamePage from "./GamePage";
-import ViewPage from "./ViewPage";
+import GameRoute from "./GameRoute";
 
 function App() {
   return (
     <Router>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/lobby" element={<LobbyPage />} />
-        <Route path="/game" element={<GamePage />} />
-        <Route path="/view" element={<ViewPage />} />
+        <Route path="/game/:code" element={<GameRoute />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </Router>
   );

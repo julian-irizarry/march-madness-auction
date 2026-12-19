@@ -22,3 +22,5 @@ docs/
 
 # Rust
 target/
+# State for `nix run .#backend`.
+.dev/

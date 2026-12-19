@@ -6,6 +6,7 @@ import {
   TeamInfo,
   normalizeTeamKey,
 } from "./Utils";
+import { logoUrl } from "./game/teams";
 import "./css/Bracket.css";
 
 interface DisplayTeam {
@@ -136,11 +137,7 @@ function createConnector(
   };
 }
 
-function getLogoUrl(urlName?: string) {
-  return urlName
-    ? `https://i.turner.ncaa.com/sites/default/files/images/logos/schools/bgl/${urlName}.svg`
-    : "";
-}
+const getLogoUrl = logoUrl;
 
 function normalizeDisplayTeamKey(team: DisplayTeam) {
   return (team.urlName || team.shortName || "")

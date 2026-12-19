@@ -7,7 +7,12 @@ publish.workspace = true
 
 [dependencies]
 serde.workspace = true
+ts-rs = { version = "12", optional = true }
 
 [dev-dependencies]
 serde_json.workspace = true
 proptest.workspace = true
+
+[features]
+# TypeScript bindings for the frontend, made by crates/bindings.
+ts = ["dep:ts-rs"]

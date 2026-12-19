@@ -7,6 +7,7 @@ use crate::model::{Dollars, Field, LotId, Millis, PlayerId, SlotId, TeamId};
 
 /// A finished game of the tournament. Round 0 is the First Four, 6 the title game.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct MatchResult {
     pub round: u8,
     pub winner: TeamId,
@@ -15,6 +16,7 @@ pub struct MatchResult {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Standing {
     pub player: PlayerId,
     pub name: String,

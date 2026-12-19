@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::time::{MINUTE, march_first};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(rename_all = "snake_case")]
 pub enum Round {
     /// The First Four, or however many play-in games the year has.
@@ -26,6 +27,7 @@ impl Round {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Side {
     pub team: TeamId,
     pub name: String,
@@ -34,6 +36,7 @@ pub struct Side {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum Status {
     Scheduled,
@@ -42,6 +45,7 @@ pub enum Status {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Match {
     pub id: String,
     pub round: Round,
@@ -74,6 +78,7 @@ pub const POLL_OFF_SEASON: Millis = 24 * 60 * MINUTE;
 
 /// One season's tournament, built up from whatever the source has published so far.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct Tournament {
     pub year: i32,
     pub matches: BTreeMap<String, Match>,

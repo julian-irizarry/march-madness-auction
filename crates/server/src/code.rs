@@ -9,6 +9,7 @@ const CODE_LEN: usize = 6;
 
 /// A game's public name, shared on the call: six characters, about a billion possibilities.
 #[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize)]
+#[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct GameCode(String);
 
 impl GameCode {

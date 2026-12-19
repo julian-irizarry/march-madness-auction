@@ -17,7 +17,12 @@ sqlx = { version = "0.9.1", default-features = false, features = ["runtime-tokio
 tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "signal", "sync", "time", "net"] }
 tower-http = { version = "0.7.1", features = ["fs", "set-header"] }
 tracing = "0.1.45"
+ts-rs = { version = "12", optional = true }
 tracing-subscriber = { version = "0.3.24", features = ["env-filter"] }
+
+[features]
+# TypeScript bindings for the frontend, made by crates/bindings.
+ts = ["dep:ts-rs", "mma-core/ts", "mma-tournament/ts"]
 
 [dev-dependencies]
 futures-util = { version = "0.3", default-features = false, features = ["sink"] }

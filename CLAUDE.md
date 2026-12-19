@@ -31,7 +31,10 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `crates/core` -- The Rust rewrite's game rules: commands, events, `decide`/`apply`, scoring. No I/O.
 - `crates/tournament` -- A season's games from ESPN (or a JSON file): the field, start cutoff, results and poll timing.
 - `crates/server` -- The Rust server (`mma-server`): axum routes and sockets, a task per live game, SQLite, the tournament poller, limits.
-- `frontend/src/Utils.tsx` -- Backend URLs, shared types, bracket generation.
+- `crates/bindings` -- Writes `frontend/src/api/protocol.ts` from the Rust types (ts-rs, behind each crate's `ts` feature).
+- `frontend/src/game/useGame.ts` -- The game socket: snapshot, events folded in order (`game/apply.ts` mirrors core's `apply`), resync, reconnect, commands as promises.
+- `frontend/src/GameRoute.tsx` -- `/game/:code`: one socket, and the lobby, auction or standings page by phase.
+- `frontend/src/game/teams.ts` -- The field and lots turned into the `TeamInfo`/`PlayerInfo` shapes the pages draw.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
 
 ## Commands
@@ -40,7 +43,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 nix develop              # Enter dev shell
 nix run .#dev            # Start frontend + backend locally
 nix run .#frontend       # Start frontend only
-nix run .#backend        # Start backend only
+nix run .#backend        # Start the Rust server only (2026 season, state in .dev/)
 nix build .#image        # Build the Docker image
 nix fmt                  # Format all code (treefmt)
 nix flake check          # Formatting, TypeScript, build, Vitest, pytest, clippy and cargo test
@@ -61,7 +64,7 @@ cd backend && pytest     # pytest only (in nix develop)
 - CI (`.github/workflows/ci.yml`): "Build and test" runs `nix flake check` and builds the image; "Vulnerabilities" scans the image with Trivy (accepted findings in `.trivyignore.yaml`, each with an expiry) and runs `npm audit`. Dependabot updates npm and Actions; `update-flake-lock.yml` bumps flake.lock monthly.
 - GitHub blocks `pull_request_target` on public repositories, so workflows use `pull_request`; fork PRs get a read-only token.
 - The backend is being rewritten in Rust, in the Cargo workspace under `crates/` (design notes in the untracked `docs/redesign/`). `crates/core` holds the rules: a game is its events applied in order, lots are round-of-64 bracket slots (15 and 16 seeds bundled), scoring is +1 per win by default. The flake's `rust` check runs clippy and the tests offline from `Cargo.lock`. When the server replaces FastAPI, swap `pythonEnv` and the image's `Cmd`.
-- The Rust server isn't deployed yet: the frontend still speaks the Python API. Its protocol is in `crates/server/src/protocol.rs`: the socket sends a `snapshot`, then numbered `event`s, plus an `ack` or `reject` per command; drafted games get `season` messages as results arrive. Joining and creating go over HTTP because they set the per-game `mma` cookie (path `/api/games/<code>`, HttpOnly, SameSite=Strict). Each lobby or auction is one task that saves events to SQLite before broadcasting; on boot running auctions resume with a fresh clock. Environment: `PORT`, `STATE_DIR` (database `mma.sqlite3`), `FRONTEND_DIR`, and `MMA_SEASON`, `MMA_IGNORE_CUTOFF`, `MMA_INSECURE_COOKIE`, `MMA_CLIENT_IP_HEADER`, `MMA_ALLOWED_ORIGINS`, `MMA_SOURCE` (see `config.rs` and `main.rs`). To try it on the 2026 season: `MMA_SEASON=2026 MMA_IGNORE_CUTOFF=1 MMA_INSECURE_COOKIE=1 cargo run -p mma-server`. Its tests run a real server on loopback with a hand-moved clock (`Clock::Manual`).
+- The frontend speaks the Rust server's protocol, and `nix run .#dev` runs the Rust server; the image still runs FastAPI until it's swapped. After changing a type the frontend sees, run `UPDATE_BINDINGS=1 cargo test -p mma-bindings`: the test fails while `protocol.ts` is stale, and treefmt leaves that file alone. Screens draw only from server state, so a bid shows when its event arrives, the same for everyone. The protocol is in `crates/server/src/protocol.rs`: the socket sends a `snapshot`, then numbered `event`s, plus an `ack` or `reject` per command; drafted games get `season` messages as results arrive. Joining and creating go over HTTP because they set the per-game `mma` cookie (path `/api/games/<code>`, HttpOnly, SameSite=Strict). Each lobby or auction is one task that saves events to SQLite before broadcasting; on boot running auctions resume with a fresh clock. Environment: `PORT`, `STATE_DIR` (database `mma.sqlite3`), `FRONTEND_DIR`, and `MMA_SEASON`, `MMA_IGNORE_CUTOFF`, `MMA_INSECURE_COOKIE`, `MMA_CLIENT_IP_HEADER`, `MMA_ALLOWED_ORIGINS`, `MMA_SOURCE` (see `config.rs` and `main.rs`). To try it on the 2026 season: `MMA_SEASON=2026 MMA_IGNORE_CUTOFF=1 MMA_INSECURE_COOKIE=1 cargo run -p mma-server`. Its tests run a real server on loopback with a hand-moved clock (`Clock::Manual`).
 - Tournament data comes from ESPN's public scoreboard: `dates=<year>&seasontype=3&groups=100&limit=200` returns the whole season in one request, with placeholders (team id -1) before Selection Sunday. The NCAA's own `data.ncaa.com/casablanca` scoreboard has nothing for 2026. Tests use trimmed real seasons in `crates/tournament/tests/fixtures`; `cargo run -p mma-tournament --example season -- <year>` fetches one live.
 - Domain is `marchmadnessauction.com`, served through a Cloudflare Tunnel into the cluster.
 - Formatting uses treefmt-nix (black, isort with the black profile, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.

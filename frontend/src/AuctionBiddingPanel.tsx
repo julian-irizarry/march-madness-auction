@@ -1,24 +1,24 @@
 import React from "react";
 
 import Bid from "./Bid";
+import { logoUrl } from "./game/teams";
 import { TeamInfo } from "./Utils";
 import "./css/AuctionBiddingPanel.css";
 
 interface AuctionBiddingPanelProps {
-  gameId: string;
-  playerName: string;
   currentHighestBid: number;
   currentBidder: string;
   countdown: number;
   balance: number;
   team: TeamInfo;
+  /** Bidding is open to this browser. */
+  canBid: boolean;
+  /** Why it isn't: paused, watching, and so on. */
+  disabledLabel?: string;
+  onBid: (amount: number) => Promise<string | null>;
 }
 
-function getTeamLogoUrl(urlName?: string) {
-  return urlName
-    ? `https://i.turner.ncaa.com/sites/default/files/images/logos/schools/bgl/${urlName}.svg`
-    : "";
-}
+const getTeamLogoUrl = logoUrl;
 
 function formatCurrency(value: number) {
   return `$${Math.max(0, Math.round(value)).toLocaleString()}`;
@@ -99,7 +99,7 @@ function getTeamAccent(urlName?: string, shortName?: string) {
     wisconsin: "#d9363e",
   };
 
-  const key = (urlName || shortName || "").toLowerCase().replace(/[^a-z]/g, "");
+  const key = (shortName || urlName || "").toLowerCase().replace(/[^a-z]/g, "");
   if (key && accentMap[key]) {
     return accentMap[key];
   }
@@ -556,8 +556,6 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
 
               <div className="bid-panel__controls-wrap">
                 <Bid
-                  gameId={props.gameId}
-                  player={props.playerName}
                   currentHighestBid={props.currentHighestBid}
                   team={
                     props.team.seed > 0
@@ -565,7 +563,11 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
                       : props.team.shortName
                   }
                   balance={props.balance}
-                  disabled={!hasActiveTeam}
+                  disabled={!hasActiveTeam || !props.canBid}
+                  disabledLabel={
+                    hasActiveTeam ? props.disabledLabel : undefined
+                  }
+                  onBid={props.onBid}
                 />
               </div>
             </div>
