@@ -1,4 +1,4 @@
-# Rust crates are pinned in backend/Cargo.lock; nixpkgs (flake.lock) by update-flake-lock.yml.
+# nixpkgs (flake.lock) is bumped by update-flake-lock.yml.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -13,6 +13,17 @@ updates:
         update-types: [minor, patch]
       development:
         dependency-type: development
+        update-types: [minor, patch]
+
+  # Security fixes still come as soon as an advisory lands; this is routine upkeep.
+  - package-ecosystem: cargo
+    directory: /backend
+    schedule:
+      interval: monthly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      crates:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
