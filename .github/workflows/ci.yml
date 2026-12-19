@@ -20,7 +20,7 @@ jobs:
     name: Build and test
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
       # Formatting, TypeScript, the Vite build, Vitest and pytest.
@@ -34,7 +34,7 @@ jobs:
       contents: read
       security-events: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: DeterminateSystems/nix-installer-action@main
       - uses: DeterminateSystems/magic-nix-cache-action@main
       - run: nix build .#image
@@ -54,7 +54,7 @@ jobs:
         run: nix shell nixpkgs#nodejs -c npm audit --audit-level=high
 
       # Shows image findings in the Security tab; forks can't upload.
-      - uses: github/codeql-action/upload-sarif@v3
+      - uses: github/codeql-action/upload-sarif@v4
         if: (success() || failure()) && github.event_name != 'pull_request'
         with:
           sarif_file: trivy.sarif
