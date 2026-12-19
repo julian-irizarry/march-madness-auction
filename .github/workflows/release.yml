@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+
+      - uses: DeterminateSystems/magic-nix-cache-action@main
+
+      - name: Check
+        run: nix flake check
+
+      - name: Build image
+        run: nix build .#image
+
+      # The homelab pins this tag in nix-homelab.
+      - name: Push to GitHub Container Registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          nix run nixpkgs#skopeo -- copy \
+            --dest-creds "${{ github.actor }}:$TOKEN" \
+            docker-archive:result \
+            "docker://ghcr.io/${{ github.repository }}:${{ github.ref_name }}"

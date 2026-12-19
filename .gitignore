@@ -14,11 +14,6 @@ output/
 result
 result-*
 
-# CDK
-deployment/cdk.out/
-deployment/cdk.context.json
-deployment/.venv/
-
 # Node
 frontend/node_modules/
 

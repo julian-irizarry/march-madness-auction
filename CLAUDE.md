@@ -6,27 +6,29 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 
 ## Architecture
 
-- **Frontend:** React 18 + TypeScript + Vite + Material UI. SPA with react-router-dom. Communicates with backend via REST and WebSockets.
-- **Backend:** FastAPI with WebSocket connections for real-time bidding. State is stored in-memory with pickle file persistence. No database.
-- **Infrastructure:** AWS CDK (Python) deploying to ECS (EC2 launch type) behind an ALB. GitHub Actions CI/CD with OIDC authentication.
-- **Build system:** Nix flakes for dev environment, run targets, and Docker image builds (no Dockerfiles).
+- **Frontend:** React 18 + TypeScript + Vite + Material UI. SPA with react-router-dom. Talks to the backend over REST and WebSockets on its own origin, under `/api`.
+- **Backend:** FastAPI with WebSocket connections for real-time bidding. State is stored in-memory with pickle file persistence in `STATE_DIR`. No database.
+- **Container:** one image. FastAPI serves the API under `/api` and the built frontend (from `FRONTEND_DIR`) for every other path.
+- **Hosting:** the homelab k3s cluster. The Kubernetes manifests live in the separate nix-homelab repo, which pins the image tag.
+- **Build system:** Nix flakes for dev environment, run targets, and the image (no Dockerfiles).
 
 ## Key Patterns
 
-- `nix develop` provides all dev tooling (Python, Node, AWS CLI, CDK)
-- `nix run .#dev` starts frontend + backend locally via process-compose
-- `nix build .#frontend-image` / `nix build .#backend-image` produce Docker images
-- Deployment is triggered by pushing a git tag (`v*.*.*`)
-- CORS is environment-aware: production allows `https://mmauctiongame.com`, development allows `localhost:3000`
+- `nix develop` provides all dev tooling (Python, Node, process-compose, treefmt)
+- `nix run .#dev` starts frontend + backend locally via process-compose; Vite proxies `/api` (including WebSockets) to the backend on port 8000
+- `nix build .#image` produces the Docker image
+- Pushing a git tag (`v*.*.*`) builds the image and pushes it to `ghcr.io/julian-irizarry/march_madness_auction:<tag>`
+- No CORS: production and development both serve the API on the page's origin
 
 ## Important Files
 
-- `flake.nix` -- Central build configuration. Dev shell, run targets, Docker image builds.
-- `backend/app/api.py` -- All API endpoints and WebSocket handlers. This is the main backend file.
+- `flake.nix` -- Central build configuration. Dev shell, run targets, packages.
+- `nix/image.nix` -- Frontend build, backend files, and the container image.
+- `nix/apps.nix` -- `nix run` targets and the process-compose config.
+- `backend/app/api.py` -- All API endpoints, WebSocket handlers, and frontend serving. This is the main backend file.
 - `backend/app/game_tracker.py` -- Game state management and bracket logic.
-- `frontend/src/Utils.tsx` -- Backend URL construction, shared types, bracket generation.
+- `frontend/src/Utils.tsx` -- Backend URLs, shared types, bracket generation.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
-- `deployment/stacks/infra_stack.py` -- AWS infrastructure definition.
 
 ## Commands
 
@@ -35,20 +37,18 @@ nix develop              # Enter dev shell
 nix run .#dev            # Start frontend + backend locally
 nix run .#frontend       # Start frontend only
 nix run .#backend        # Start backend only
-nix build .#backend-image   # Build backend Docker image
-nix build .#frontend-image  # Build frontend Docker image
-nix fmt                     # Format all code (treefmt)
-cd deployment && npx cdk synth   # Synthesize CloudFormation
-cd deployment && npx cdk deploy MarchMadnessInfra -c image-tag=v1.0.0  # Deploy
+nix build .#image        # Build the Docker image
+nix fmt                  # Format all code (treefmt)
+nix flake check          # Formatting and hook checks
 ```
 
 ## Things to Know
 
-- The backend uses pickle files for persistence (`game_state.pkl`, `session_state.pkl`). These are gitignored.
+- The backend uses pickle files for persistence (`game_state.pkl`, `session_state.pkl`) in `STATE_DIR` (default `app/`, `/data` in the image). These are gitignored.
+- Run a single replica: game state and WebSocket connections live in one process.
 - WebSocket connections are managed per-game in `game_connections` dict in `api.py`.
-- The frontend bakes `VITE_BACKEND_HOST` and `VITE_BACKEND_PORT` at build time (Vite env vars). In production these are `mmauctiongame.com` and `443`.
-- The `npmDepsHash` in `flake.nix` must be updated whenever `package-lock.json` changes.
-- The backend is planned to migrate to Rust. When that happens, swap `pythonEnv` / `dockerTools.buildImage` in `flake.nix` to use `crane` or `buildRustPackage`.
-- ECS uses bridge networking with `minHealthyPercent=0` (brief downtime during deploys is acceptable).
-- Domain is `mmauctiongame.com` managed via Route 53.
-- Formatting uses treefmt-nix (black, isort, mypy, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.
+- `GET /api/health` is the liveness/readiness endpoint.
+- The `npmDepsHash` in `nix/image.nix` must be updated whenever `package-lock.json` changes.
+- The backend is planned to migrate to Rust. When that happens, swap `pythonEnv` in `flake.nix` and the image's `Cmd` to use `crane` or `buildRustPackage`.
+- Domain is `mmauctiongame.com`, served through a Cloudflare Tunnel into the cluster.
+- Formatting uses treefmt-nix (black, isort, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.

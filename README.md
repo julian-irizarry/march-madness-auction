@@ -6,7 +6,7 @@ A real-time auction game for March Madness brackets. Players join a game, bid on
 
 - [Nix](https://nixos.org/download/) with flakes enabled
 
-That's it. Nix provides Python, Node, AWS CLI, CDK, and all other tooling.
+That's it. Nix provides Python, Node, and all other tooling.
 
 ## Local Development
 
@@ -22,7 +22,7 @@ Start both frontend and backend:
 nix run .#dev
 ```
 
-This launches [process-compose](https://github.com/F1bonacc1/process-compose), which runs the Vite dev server (port 3000) and Uvicorn (port 8000) together with a TUI for log output.
+This launches [process-compose](https://github.com/F1bonacc1/process-compose), which runs the Vite dev server (port 3000, proxying `/api` to the backend) and Uvicorn (port 8000) together with a TUI for log output.
 
 To run services individually:
 
@@ -41,40 +41,25 @@ To format the entire project manually:
 nix fmt
 ```
 
-## Building Docker Images
+## Building the Image
 
-Images are built with Nix (no Dockerfiles):
-
-```bash
-nix build .#backend-image    # Backend: Python/FastAPI with Uvicorn
-nix build .#frontend-image   # Frontend: Vite build served by Nginx
-```
-
-Load into Docker:
+One image holds both halves: FastAPI serves the API under `/api` and the built frontend everywhere else. It's built with Nix (no Dockerfiles):
 
 ```bash
+nix build .#image
 docker load < result
+docker run -p 8000:8000 -v mma-data:/data march-madness-auction:latest
 ```
+
+Game state is kept in `/data`, so mount a volume there.
 
 ## Deployment
 
-The app is deployed to AWS (ECS behind an ALB) at `mmauctiongame.com`.
-
-### How it works
+The app runs on a homelab k3s cluster and is served at `mmauctiongame.com` through a Cloudflare Tunnel. The Kubernetes manifests live in the cluster's own repo, which pins the image tag.
 
 1. Push a git tag: `git tag v1.2.3 && git push origin v1.2.3`
-2. GitHub Actions builds Docker images with Nix
-3. Images are pushed to ECR
-4. CDK deploys the updated ECS services
-
-Authentication uses OIDC -- no AWS credentials stored in GitHub.
-
-### Infrastructure
-
-The CDK stacks live in `deployment/`:
-
-- `stacks/oidc_stack.py` -- GitHub OIDC provider + IAM deploy role (deployed once)
-- `stacks/infra_stack.py` -- VPC, ALB, ECS, Route 53, ACM, ECR (deployed per release)
+2. GitHub Actions checks the flake, builds the image with Nix, and pushes it to `ghcr.io/julian-irizarry/march_madness_auction:v1.2.3`
+3. Bump the tag in the cluster repo and deploy it
 
 ## Project Structure
 
@@ -82,15 +67,10 @@ The CDK stacks live in `deployment/`:
 flake.nix                  # Nix flake entry point
 nix/
   apps.nix                 # Run targets + process-compose config
-  images.nix               # Docker image builds
+  image.nix                # Frontend build and the container image
   treefmt.nix              # Formatter/linter config
 frontend/                  # React/TypeScript/Vite
 backend/                   # Python/FastAPI
-deployment/                # AWS CDK (Python)
-  app.py                   # CDK app entry point
-  stacks/
-    oidc_stack.py           # GitHub OIDC + IAM role
-    infra_stack.py          # ECS, ALB, Route 53, ACM, ECR
 .github/workflows/
-  deploy.yml               # CI/CD: build, push, deploy on tag
+  release.yml              # Build and push the image on tag
 ```
