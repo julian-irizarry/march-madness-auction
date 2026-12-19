@@ -15,8 +15,7 @@ import type { SeasonInfo } from "./api/protocol";
 import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
 import { SceneCanvas } from "./home/SceneCanvas";
-import { useReducedMotion, useStage } from "./home/hooks";
-import { Ambience } from "./home/sound";
+import { useReducedMotion, useSound, useStage } from "./home/hooks";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
@@ -129,11 +128,11 @@ const HomePage = () => {
   const navigate = useNavigate();
   const still = useReducedMotion();
   const stage = useStage();
+  const sound = useSound();
 
   const [screen, setScreen] = useState<Screen>("menu");
   const [tuning, setTuning] = useState(false);
   const [sel, setSel] = useState(0);
-  const [sound, setSound] = useState(false);
   const [season, setSeason] = useState<SeasonInfo | null>(null);
   const [codes] = useState(recentGames);
   const [tapes, setTapes] = useState<Record<string, Tape>>({});
@@ -144,7 +143,6 @@ const HomePage = () => {
   const [busy, setBusy] = useState(false);
 
   const menuRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const ambience = useRef<Ambience | null>(null);
   const tuneTimer = useRef<number | undefined>(undefined);
   const lastScreen = useRef<Screen>("menu");
 
@@ -165,13 +163,7 @@ const HomePage = () => {
     };
   }, [codes]);
 
-  useEffect(
-    () => () => {
-      window.clearTimeout(tuneTimer.current);
-      ambience.current?.close();
-    },
-    [],
-  );
+  useEffect(() => () => window.clearTimeout(tuneTimer.current), []);
 
   // Back on the menu, keyboard focus returns to the item it left from.
   useEffect(() => {
@@ -218,16 +210,6 @@ const HomePage = () => {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   });
-
-  const toggleSound = () => {
-    if (sound) {
-      ambience.current?.stop();
-      setSound(false);
-      return;
-    }
-    ambience.current ??= new Ambience();
-    setSound(ambience.current.start());
-  };
 
   const open = (gameCode: string) => {
     rememberGame(gameCode);
@@ -327,8 +309,8 @@ const HomePage = () => {
           tuning={tuning}
           showTitle={screen === "menu"}
           channel={sel}
-          sound={sound}
-          onFlicker={() => ambience.current?.flicker()}
+          sound={sound.on}
+          onFlicker={sound.flicker}
         />
 
         <div className="home-screen anim">
@@ -560,14 +542,15 @@ const HomePage = () => {
           type="button"
           className="home-knob"
           style={{ top: 369 }}
+          data-sound-knob
           aria-label={
-            sound ? "Turn the soundtrack off" : "Turn the soundtrack on"
+            sound.on ? "Turn the soundtrack off" : "Turn the soundtrack on"
           }
-          aria-pressed={sound}
-          onClick={toggleSound}
+          aria-pressed={sound.on}
+          onClick={sound.toggle}
         />
         <span className="home-knob__label" style={{ top: 444 }}>
-          {sound ? "VOL" : "MUTE"}
+          {sound.on ? "VOL" : "MUTE"}
         </span>
 
         <button type="button" className="home-deck" onClick={() => go("saves")}>

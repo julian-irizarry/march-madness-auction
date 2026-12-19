@@ -23,7 +23,7 @@ export function SceneCanvas({ onFlicker, ...view }: Props) {
   });
 
   useEffect(() => {
-    const ctx = canvas.current?.getContext("2d");
+    const ctx = canvas.current?.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
       return;
     }

@@ -112,7 +112,14 @@
   text-shadow: 0 0 6px rgba(143, 127, 118, 0.35);
 }
 
+/* The box marks the menu's cursor, which follows the mouse and the arrow keys alike. */
+.home-menu__item:focus-visible {
+  outline: none;
+}
+
 .home-menu__item.is-on {
+  outline: 3px solid #efe6dc;
+  outline-offset: 3px;
   color: #efe6dc;
   text-shadow:
     -3px 0 0 #9a2620,

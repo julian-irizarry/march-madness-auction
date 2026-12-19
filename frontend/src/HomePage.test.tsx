@@ -83,6 +83,7 @@ describe("HomePage", () => {
 
   beforeEach(() => {
     mockNavigate.mockReset();
+    Object.values(ambience).forEach((f) => f.mockClear());
     localStorage.clear();
     Object.defineProperty(globalThis, "fetch", {
       configurable: true,
@@ -209,17 +210,51 @@ describe("HomePage", () => {
     });
   });
 
-  it("turns the soundtrack on with the volume knob", () => {
+  it("starts the soundtrack on the first click", () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    expect(ambience.start).not.toHaveBeenCalled();
+    fireEvent.click(document.body);
+    expect(ambience.start).toHaveBeenCalledTimes(1);
+    expect(screen.getByText("VOL")).toBeInTheDocument();
+  });
+
+  it("leaves a first press on the volume knob to the knob", () => {
     serve({ "/api/season": { body: OPEN } });
     render(<HomePage />);
 
     const knob = screen.getByRole("button", { name: /soundtrack on/i });
     fireEvent.click(knob);
+    expect(ambience.start).toHaveBeenCalledTimes(1);
     expect(knob).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByText("VOL")).toBeInTheDocument();
-    expect(ambience.start).toHaveBeenCalled();
     fireEvent.click(knob);
     expect(ambience.stop).toHaveBeenCalled();
     expect(screen.getByText("MUTE")).toBeInTheDocument();
+    expect(localStorage.getItem("mma:sound")).toBe("off");
+  });
+
+  it("stays quiet for someone who turned it off before", () => {
+    localStorage.setItem("mma:sound", "off");
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    fireEvent.click(document.body);
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(ambience.start).not.toHaveBeenCalled();
+  });
+
+  it("moves one cursor with the mouse and the keys", () => {
+    serve({ "/api/season": { body: OPEN } });
+    render(<HomePage />);
+
+    const join = screen.getByRole("button", { name: /join a game/i });
+    fireEvent.mouseEnter(join);
+    expect(join).toHaveClass("is-on");
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(join).not.toHaveClass("is-on");
+    expect(screen.getByRole("button", { name: /continue/i })).toHaveClass(
+      "is-on",
+    );
   });
 });
