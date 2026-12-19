@@ -1,0 +1,491 @@
+/* Home: a 1440x900 stage scaled to the window; positions below are stage pixels. */
+.home {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050303;
+  color: #efe6dc;
+  font-family: "Jersey 10", monospace;
+}
+
+.home-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+}
+
+.home-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  image-rendering: pixelated;
+}
+
+.home-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+:where(.home) button {
+  font: inherit;
+  cursor: pointer;
+}
+
+:where(.home) button:focus-visible {
+  outline: 3px solid #efe6dc;
+  outline-offset: 3px;
+}
+
+:where(.home) button:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+.home-glow {
+  color: #ff5a4e;
+  text-shadow: 0 0 8px rgba(255, 90, 78, 0.55);
+}
+
+/* What the TV shows. */
+.home-screen {
+  position: absolute;
+  left: 384px;
+  top: 222px;
+  width: 564px;
+  height: 456px;
+  padding: 24px 30px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  animation: home-flick 4.7s linear infinite;
+}
+
+.home-screen__head {
+  display: flex;
+  justify-content: space-between;
+  height: 24px;
+  flex: none;
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 24px;
+  color: #c9b0a4;
+}
+
+.home-screen__title {
+  height: 192px;
+  flex: none;
+}
+
+.home-screen__foot {
+  margin: auto 0 0;
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 24px;
+}
+
+.home-menu {
+  display: flex;
+  flex-direction: column;
+}
+
+.home-menu__item {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: #8f7f76;
+  font-size: 30px;
+  letter-spacing: 3px;
+  text-align: left;
+  text-shadow: 0 0 6px rgba(143, 127, 118, 0.35);
+}
+
+.home-menu__item.is-on {
+  color: #efe6dc;
+  text-shadow:
+    -3px 0 0 #9a2620,
+    0 0 10px rgba(239, 230, 220, 0.5);
+}
+
+.home-menu__label {
+  flex: 1;
+}
+
+.home-menu__count {
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  letter-spacing: 0;
+}
+
+.home-form {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-label {
+  margin-top: 18px;
+  font-size: 30px;
+  line-height: 36px;
+  letter-spacing: 3px;
+  color: #ff5a4e;
+}
+
+.home-name {
+  margin-top: 6px;
+  height: 66px;
+  min-width: 0;
+  padding: 0;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid #efe6dc;
+  border-radius: 0;
+  outline: none;
+  color: #efe6dc;
+  caret-color: #e0241f;
+  font-family: "Jersey 10", monospace;
+  font-size: 60px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+}
+
+.home-name:focus {
+  border-bottom-color: #e0241f;
+}
+
+.home-name::placeholder {
+  color: #6a4a44;
+}
+
+.home-code {
+  position: relative;
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.home-code__box {
+  height: 72px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a0404;
+  border: 3px solid #5a2a26;
+  font-size: 60px;
+}
+
+.home-code__box.is-next {
+  border-color: #e0241f;
+}
+
+/* The six boxes draw the code; this input on top takes the typing and pasting. */
+.home-code__input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+
+.home-note {
+  margin: 12px 0 0;
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 30px;
+  color: #c9b0a4;
+}
+
+.home-alert {
+  margin: 12px 0 0;
+  font-size: 28px;
+  line-height: 30px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #ff5a4e;
+  text-shadow: 0 0 8px rgba(255, 90, 78, 0.45);
+}
+
+.home-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  display: flex;
+  gap: 12px;
+  flex: none;
+}
+
+.home-btn {
+  height: 48px;
+  padding: 0 24px;
+  border: none;
+  border-radius: 0;
+  background: #efe6dc;
+  color: #140606;
+  font-size: 30px;
+  letter-spacing: 3px;
+}
+
+.home-btn--ghost {
+  padding: 0 21px;
+  border: 3px solid #8a7a70;
+  background: transparent;
+  color: #efe6dc;
+}
+
+.home-tapes {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-color: #5a2a26 transparent;
+  scrollbar-width: thin;
+}
+
+.home-tape {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px 15px 12px;
+  border: 3px solid #5a2a26;
+  background: #0a0404;
+  color: #efe6dc;
+  text-align: left;
+}
+
+.home-tape:hover {
+  border-color: #e0241f;
+}
+
+.home-tape__top {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.home-tape__code {
+  font-size: 54px;
+  line-height: 44px;
+  letter-spacing: 6px;
+}
+
+.home-tape__status,
+.home-tape__detail {
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 24px;
+  color: #c9b0a4;
+}
+
+.home-tape__bar {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 3px;
+}
+
+.home-tape__bar span {
+  height: 9px;
+  background: #2a1412;
+}
+
+.home-tape__bar span.is-on {
+  background: #e0241f;
+}
+
+.home-rules {
+  margin: 18px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.home-rules li {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+  font-size: 30px;
+  line-height: 33px;
+  letter-spacing: 3px;
+}
+
+.home-rules__n {
+  width: 36px;
+  flex: none;
+  font-size: 72px;
+  line-height: 60px;
+  color: #e0241f;
+}
+
+/* CRT glass over the screen. */
+.home-glass {
+  position: absolute;
+  left: 384px;
+  top: 222px;
+  width: 564px;
+  height: 456px;
+  border-radius: 36px;
+  overflow: hidden;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 70px rgba(0, 0, 0, 0.85),
+    inset 0 0 14px rgba(0, 0, 0, 0.9);
+}
+
+.home-glass > div {
+  position: absolute;
+  inset: 0;
+}
+
+.home-glass__lines {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.34) 0 1px,
+    transparent 1px 3px
+  );
+}
+
+.home-glass .home-glass__roll {
+  bottom: auto;
+  height: 90px;
+  background: linear-gradient(
+    rgba(255, 200, 180, 0),
+    rgba(255, 200, 180, 0.06),
+    rgba(255, 200, 180, 0)
+  );
+  animation: home-roll 7s linear infinite;
+}
+
+.home-glass__glare {
+  background: radial-gradient(
+    ellipse 60% 45% at 28% 18%,
+    rgba(255, 240, 225, 0.1) 0%,
+    rgba(255, 240, 225, 0) 70%
+  );
+}
+
+.home-glass__tint {
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    rgba(255, 70, 50, 0.07) 0%,
+    rgba(0, 0, 0, 0) 65%
+  );
+}
+
+/* Knobs, tape deck and the second TV, laid over the drawn ones. */
+.home-knob {
+  position: absolute;
+  left: 996px;
+  width: 66px;
+  height: 66px;
+  border: none;
+  border-radius: 33px;
+  background: transparent;
+}
+
+.home-knob__label,
+.home-live {
+  position: absolute;
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 24px;
+  text-align: center;
+}
+
+.home-knob__label {
+  left: 978px;
+  width: 102px;
+}
+
+.home-live {
+  left: 1212px;
+  top: 402px;
+  width: 84px;
+  color: #fff3ec;
+}
+
+.home-deck {
+  position: absolute;
+  left: 528px;
+  top: 744px;
+  width: 384px;
+  height: 84px;
+  padding: 42px 0 0 30px;
+  box-sizing: border-box;
+  border: none;
+  background: transparent;
+  text-align: left;
+  font-family: "Silkscreen", monospace;
+  font-size: 24px;
+  line-height: 30px;
+  color: #ff5a4e;
+}
+
+.home-disclaimer {
+  position: absolute;
+  right: 12px;
+  top: 10px;
+  margin: 0;
+  font-family: "Silkscreen", monospace;
+  font-size: clamp(10px, 2.2vh, 24px);
+  color: #8f837c;
+  pointer-events: none;
+}
+
+@keyframes home-flick {
+  0%,
+  48%,
+  56%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.88;
+  }
+  52% {
+    opacity: 0.97;
+  }
+  54% {
+    opacity: 0.9;
+  }
+}
+
+@keyframes home-roll {
+  from {
+    transform: translateY(-90px);
+  }
+  to {
+    transform: translateY(470px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home .anim {
+    animation: none;
+  }
+}
