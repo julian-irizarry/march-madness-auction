@@ -57,9 +57,10 @@ Game state is kept in `/data`, so mount a volume there.
 
 The app runs on a homelab k3s cluster and is served at `mmauctiongame.com` through a Cloudflare Tunnel. The Kubernetes manifests live in the cluster's own repo, which pins the image tag.
 
-1. Push a git tag: `git tag v1.2.3 && git push origin v1.2.3`
-2. GitHub Actions checks the flake, builds the image with Nix, and pushes it to `ghcr.io/julian-irizarry/march-madness-auction:v1.2.3`
-3. Bump the tag in the cluster repo and deploy it
+1. Title pull requests in [Conventional Commits](https://www.conventionalcommits.org) style: `feat:` releases a minor version, `fix:`/`chore:`/anything else a patch, and `type!:` a major.
+2. A bot comments on each pull request into `main` with the version it would release and a **Release** checkbox. Tick it before merging to release on merge, or after merging to release right away.
+3. The workflow tags the merge commit, builds the image with Nix, pushes `ghcr.io/julian-irizarry/march-madness-auction:<tag>`, writes a GitHub release, and updates the comment. Pushing a `v*.*.*` tag by hand does the same.
+4. Bump the tag in the cluster repo and deploy it
 
 ## Project Structure
 
@@ -72,5 +73,6 @@ nix/
 frontend/                  # React/TypeScript/Vite
 backend/                   # Python/FastAPI
 .github/workflows/
-  release.yml              # Build and push the image on tag
+  release.yml              # Release checkbox bot: tag, build and push the image
+  scripts/release.sh       # Its version bump and comment logic
 ```

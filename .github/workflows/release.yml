@@ -1,36 +1,113 @@
 name: Release
 
+# A bot comment on each pull request into main holds a "Release" checkbox. Ticking
+# it releases the merge commit, bumped by the PR title (feat: minor, type!: major,
+# otherwise patch). Pushing a v*.*.* tag by hand also releases.
 on:
   push:
     tags:
       - "v*.*.*"
+  # _target so the bot can comment on PRs from forks; PR code is never checked out.
+  pull_request_target:
+    branches: [main]
+    types: [opened, edited, reopened, closed]
+  issue_comment:
+    types: [edited]
 
 permissions:
   contents: read
-  packages: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PR: ${{ github.event.pull_request.number || github.event.issue.number }}
+  GH_TOKEN: ${{ github.token }}
 
 jobs:
-  image:
+  offer:
+    if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: .github/scripts/release.sh offer
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
 
+  decide:
+    if: >-
+      github.event_name == 'push' ||
+      (github.event_name == 'pull_request_target' && github.event.pull_request.merged) ||
+      (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+       github.event.comment.user.login == 'github-actions[bot]' &&
+       contains(github.event.comment.body, '<!-- release-bot -->') &&
+       !contains(github.event.comment.body, '<!-- release-bot:done -->') &&
+       github.event.sender.type == 'User')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: read
+    outputs:
+      tag: ${{ steps.decide.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: decide
+        run: .github/scripts/release.sh decide
+        env:
+          EVENT: ${{ github.event_name }}
+          SENDER: ${{ github.event.sender.login }}
+
+  image:
+    needs: decide
+    if: needs.decide.outputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.decide.outputs.tag }}
       - uses: DeterminateSystems/nix-installer-action@main
-
       - uses: DeterminateSystems/magic-nix-cache-action@main
-
-      - name: Check
-        run: nix flake check
-
-      - name: Build image
-        run: nix build .#image
-
-      # The homelab pins this tag in nix-homelab.
+      - run: nix flake check
+      - run: nix build .#image
+      # The homelab pins this tag in its own repo.
       - name: Push to GitHub Container Registry
         env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.decide.outputs.tag }}
         run: |
           nix run nixpkgs#skopeo -- copy \
-            --dest-creds "${{ github.actor }}:$TOKEN" \
+            --dest-creds "${{ github.actor }}:$GH_TOKEN" \
             docker-archive:result \
-            "docker://ghcr.io/${{ github.repository }}:${{ github.ref_name }}"
+            "docker://ghcr.io/${GITHUB_REPOSITORY,,}:$TAG"
+
+  publish:
+    needs: [decide, image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: .github/scripts/release.sh publish
+        env:
+          TAG: ${{ needs.decide.outputs.tag }}
+
+  report:
+    needs: [decide, image, publish]
+    if: failure() && github.event_name != 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - run: >-
+          gh pr comment "$PR" --repo "$GITHUB_REPOSITORY"
+          --body "Release failed: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
