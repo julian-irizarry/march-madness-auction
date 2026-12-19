@@ -28,6 +28,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `nix/apps.nix` -- `nix run` targets and the process-compose config.
 - `backend/app/api.py` -- All API endpoints, WebSocket handlers, and frontend serving. This is the main backend file.
 - `backend/app/game_tracker.py` -- Game state management and bracket logic.
+- `crates/core` -- The Rust rewrite's game rules: commands, events, `decide`/`apply`, scoring. No I/O.
 - `frontend/src/Utils.tsx` -- Backend URLs, shared types, bracket generation.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
 
@@ -40,7 +41,7 @@ nix run .#frontend       # Start frontend only
 nix run .#backend        # Start backend only
 nix build .#image        # Build the Docker image
 nix fmt                  # Format all code (treefmt)
-nix flake check          # Formatting, TypeScript, build, Vitest and pytest
+nix flake check          # Formatting, TypeScript, build, Vitest, pytest, clippy and cargo test
 cd frontend && npm test  # Vitest only
 cd backend && pytest     # pytest only (in nix develop)
 ```
@@ -57,6 +58,6 @@ cd backend && pytest     # pytest only (in nix develop)
 - Frontend tests use Vitest with jsdom (`vite.config.ts`); TypeScript skips `*.test.tsx`.
 - CI (`.github/workflows/ci.yml`): "Build and test" runs `nix flake check` and builds the image; "Vulnerabilities" scans the image with Trivy (accepted findings in `.trivyignore.yaml`, each with an expiry) and runs `npm audit`. Dependabot updates npm and Actions; `update-flake-lock.yml` bumps flake.lock monthly.
 - GitHub blocks `pull_request_target` on public repositories, so workflows use `pull_request`; fork PRs get a read-only token.
-- The backend is planned to migrate to Rust. When that happens, swap `pythonEnv` in `flake.nix` and the image's `Cmd` to use `crane` or `buildRustPackage`.
-- Domain is `mmauctiongame.com`, served through a Cloudflare Tunnel into the cluster.
+- The backend is being rewritten in Rust, in the Cargo workspace under `crates/` (design notes in the untracked `docs/redesign/`). `crates/core` holds the rules: a game is its events applied in order, lots are round-of-64 bracket slots (15 and 16 seeds bundled), scoring is +1 per win by default. The flake's `rust` check runs clippy and the tests offline from `Cargo.lock`. When the server replaces FastAPI, swap `pythonEnv` and the image's `Cmd`.
+- Domain is `marchmadnessauction.com`, served through a Cloudflare Tunnel into the cluster.
 - Formatting uses treefmt-nix (black, isort with the black profile, prettier, nixfmt). Pre-commit hooks install automatically via `nix develop`.

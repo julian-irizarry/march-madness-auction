@@ -61,6 +61,32 @@
         };
 
         apps = import ./nix/apps.nix { inherit pkgs pythonEnv; };
+
+        # The Rust workspace (crates/), offline against the crates pinned in Cargo.lock.
+        rustSrc = pkgs.lib.fileset.toSource {
+          root = ./.;
+          fileset = pkgs.lib.fileset.unions [
+            ./Cargo.toml
+            ./Cargo.lock
+            ./crates
+          ];
+        };
+        rustCheck = pkgs.stdenv.mkDerivation {
+          name = "rust-check";
+          src = rustSrc;
+          cargoDeps = pkgs.rustPlatform.importCargoLock { lockFile = ./Cargo.lock; };
+          nativeBuildInputs = with pkgs; [
+            rustPlatform.cargoSetupHook
+            cargo
+            rustc
+            clippy
+          ];
+          buildPhase = ''
+            cargo clippy --all-targets --offline -- -D warnings
+            cargo test --offline
+          '';
+          installPhase = "touch $out";
+        };
       in
       {
         devShells.default = pkgs.mkShell {
@@ -69,6 +95,11 @@
             pythonTestEnv
             pkgs.nodejs
             pkgs.process-compose
+            pkgs.cargo
+            pkgs.rustc
+            pkgs.clippy
+            pkgs.rustfmt
+            pkgs.rust-analyzer
             treefmtEval.config.build.wrapper
           ]
           ++ gitHooksCheck.enabledPackages;
@@ -81,6 +112,8 @@
           git-hooks = gitHooksCheck;
           # Builds the frontend: TypeScript, the Vite build and the Vitest tests.
           inherit (app) frontend;
+          # Clippy and the tests for crates/.
+          rust = rustCheck;
           backend-tests = pkgs.runCommand "backend-tests" { nativeBuildInputs = [ pythonTestEnv ]; } ''
             cp -r ${./backend} backend && chmod -R u+w backend && cd backend
             python -m pytest -q -p no:cacheprovider
