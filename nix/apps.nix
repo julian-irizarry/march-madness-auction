@@ -6,15 +6,11 @@ let
       backend = {
         command = "${pythonEnv}/bin/python main.py";
         working_dir = "./backend";
-        environment = [
-          "VITE_BACKEND_HOST=127.0.0.1"
-          "VITE_BACKEND_PORT=8000"
-        ];
         readiness_probe = {
           http_get = {
             host = "127.0.0.1";
             port = 8000;
-            path = "/docs";
+            path = "/api/health";
           };
           initial_delay_seconds = 2;
           period_seconds = 5;
@@ -23,10 +19,6 @@ let
       frontend = {
         command = "${pkgs.nodejs_20}/bin/npm install && ${pkgs.nodejs_20}/bin/npm run dev";
         working_dir = "./frontend";
-        environment = [
-          "VITE_BACKEND_HOST=127.0.0.1"
-          "VITE_BACKEND_PORT=8000"
-        ];
       };
     };
   };

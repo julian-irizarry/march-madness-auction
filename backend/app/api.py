@@ -6,18 +6,34 @@ import string
 import uuid
 from typing import List
 
-from app import (GAME_ID_NUM_CHAR, BidModel, CreateModel, GameTracker,
-                 JoinModel, ViewModel)
-from app.types.types import (INITIAL_BALANCE, GamePhase, jsonify_dict,
-                             jsonify_list)
+from app import (
+    GAME_ID_NUM_CHAR,
+    BidModel,
+    CreateModel,
+    GameTracker,
+    JoinModel,
+    ViewModel,
+)
+from app.types.types import INITIAL_BALANCE, GamePhase, jsonify_dict, jsonify_list
 from dotenv import load_dotenv
-from fastapi import (FastAPI, HTTPException, Request, Response, WebSocket,
-                     WebSocketDisconnect)
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import (
+    APIRouter,
+    FastAPI,
+    HTTPException,
+    Request,
+    Response,
+    WebSocket,
+    WebSocketDisconnect,
+)
+from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 from starlette.websockets import WebSocketState
 
-# Define path for saving state
-STATE_FILE = f"app/game_state.pkl"
+load_dotenv()
+
+# Pickled state lives here; the container points it at a volume.
+STATE_DIR = os.getenv("STATE_DIR", "app")
+STATE_FILE = os.path.join(STATE_DIR, "game_state.pkl")
 
 
 # Helper functions to save and load state
@@ -34,30 +50,9 @@ def load_state() -> None:
 
 # ================== SETUP APP ==================
 
-load_dotenv()
-
-BACKEND_HOST = os.getenv("VITE_BACKEND_HOST", "127.0.0.1")
-BACKEND_PORT = int(os.getenv("VITE_BACKEND_PORT", 8000))
-ENVIRONMENT = os.getenv("ENVIRONMENT", "development")
-
-if ENVIRONMENT == "production":
-    origins = [
-        "https://mmauctiongame.com",
-    ]
-else:
-    origins = [
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-    ]
-
+# The frontend calls the API on its own origin, so no CORS is needed.
 app = FastAPI()
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+api = APIRouter(prefix="/api")
 
 # Dictionary to keep track of WebSocket connections for each game
 game_connections: dict[str, List[WebSocket]] = {}
@@ -73,7 +68,7 @@ SESSION_COOKIE_NAME = "session_id"
 SESSION_COOKIE_MAX_AGE = 60 * 60 * 24 * 7  # 7 days
 sessions: dict[str, dict] = {}
 
-SESSION_FILE = "app/session_state.pkl"
+SESSION_FILE = os.path.join(STATE_DIR, "session_state.pkl")
 
 
 def save_sessions() -> None:
@@ -110,7 +105,12 @@ async def startup():
 # ================== URL PATHS ==================
 
 
-@app.post("/create-game/")
+@api.get("/health")
+async def health() -> dict:
+    return {"status": "ok"}
+
+
+@api.post("/create-game/")
 async def create_game(create_model: CreateModel, response: Response) -> dict:
     new_game_id: str = "".join(
         random.choices(string.ascii_uppercase + string.digits, k=GAME_ID_NUM_CHAR)
@@ -134,7 +134,7 @@ async def create_game(create_model: CreateModel, response: Response) -> dict:
     return {"id": new_game_id}
 
 
-@app.post("/join-game/")
+@api.post("/join-game/")
 async def join_game(join_model: JoinModel, request: Request, response: Response):
     if join_model.gameId not in gameTracker.games:
         raise HTTPException(status_code=404, detail="Game ID not found")
@@ -182,7 +182,7 @@ async def join_game(join_model: JoinModel, request: Request, response: Response)
     return {"detail": "Joined game successfully"}
 
 
-@app.get("/rejoin/")
+@api.get("/rejoin/")
 async def rejoin(request: Request):
     session_id = request.cookies.get(SESSION_COOKIE_NAME)
     if not session_id or session_id not in sessions:
@@ -207,7 +207,7 @@ async def rejoin(request: Request):
     }
 
 
-@app.post("/view-game/")
+@api.post("/view-game/")
 async def view_game(view_model: ViewModel):
     if view_model.gameId not in gameTracker.games:
         raise HTTPException(status_code=404, detail="Game ID not found")
@@ -227,7 +227,7 @@ async def view_game(view_model: ViewModel):
     return {"detail": "Viewed game successfully"}
 
 
-@app.get("/game/{game_id}/stats")
+@api.get("/game/{game_id}/stats")
 async def game_stats(game_id: str):
     if game_id not in gameTracker.games:
         raise HTTPException(status_code=404, detail="Game ID not found")
@@ -292,7 +292,7 @@ async def game_stats(game_id: str):
     }
 
 
-@app.post("/game/{game_id}/refresh-scores")
+@api.post("/game/{game_id}/refresh-scores")
 async def refresh_scores(game_id: str):
     if game_id not in gameTracker.games:
         raise HTTPException(status_code=404, detail="Game ID not found")
@@ -358,7 +358,7 @@ async def finalize_bid(game_id: str):
             await ws.send_json({"phase": "ended"})
 
 
-@app.websocket("/ws/{game_id}")
+@api.websocket("/ws/{game_id}")
 async def websocket_endpoint(websocket: WebSocket, game_id: str):
     await websocket.accept()
     if game_id not in gameTracker.games:
@@ -530,7 +530,7 @@ async def websocket_endpoint(websocket: WebSocket, game_id: str):
         game_connections[game_id].remove(websocket)
 
 
-@app.post("/bid/")
+@api.post("/bid/")
 async def bid(bid_model: BidModel):
     if bid_model.gameId not in gameTracker.games:
         raise HTTPException(status_code=404, detail="Game ID not found")
@@ -562,3 +562,23 @@ async def bid(bid_model: BidModel):
     )
 
     return {"detail": "Bid placed successfully"}
+
+
+app.include_router(api)
+
+
+class SinglePageApp(StaticFiles):
+    """Serve the built frontend, falling back to index.html for client routes."""
+
+    async def get_response(self, path, scope):
+        try:
+            return await super().get_response(path, scope)
+        except StarletteHTTPException as e:
+            if e.status_code != 404:
+                raise
+            return await super().get_response("index.html", scope)
+
+
+# Set in the container image; in development Vite serves the frontend.
+if FRONTEND_DIR := os.getenv("FRONTEND_DIR"):
+    app.mount("/", SinglePageApp(directory=FRONTEND_DIR, html=True), name="frontend")

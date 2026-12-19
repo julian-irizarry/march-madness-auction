@@ -41,10 +41,11 @@
             pydantic
             python-dotenv
             sqlalchemy
+            websockets
           ]
         );
 
-        images = import ./nix/images.nix {
+        app = import ./nix/image.nix {
           inherit pkgs pythonEnv;
           frontendSrc = ./frontend;
           backendSrc = ./backend;
@@ -59,10 +60,7 @@
             pythonEnv
             pkgs.nodejs_20
             pkgs.nodePackages.npm
-            pkgs.awscli2
             pkgs.process-compose
-            pkgs.nodePackages.aws-cdk
-            pkgs.python312Packages.pip
             treefmtEval.config.build.wrapper
           ]
           ++ gitHooksCheck.enabledPackages;
@@ -78,17 +76,8 @@
         inherit apps;
 
         packages = {
-          frontend = images.frontendBuild;
-          backend = images.backendAppRoot;
-          frontend-image = images.frontend;
-          backend-image = images.backend;
-          default = pkgs.symlinkJoin {
-            name = "march-madness-auction";
-            paths = [
-              images.frontendBuild
-              images.backendAppRoot
-            ];
-          };
+          inherit (app) frontend backend image;
+          default = app.image;
         };
       }
     );

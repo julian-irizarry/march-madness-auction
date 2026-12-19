@@ -1,17 +1,7 @@
-const backendHost = import.meta.env.VITE_BACKEND_HOST || "127.0.0.1";
-const backendPort = import.meta.env.VITE_BACKEND_PORT || "8000";
-const browserHostname =
-  typeof window !== "undefined" ? window.location.hostname : "127.0.0.1";
-const resolvedBackendHost =
-  backendHost === "0.0.0.0" ? browserHostname : backendHost;
-const pageProtocol =
-  typeof window !== "undefined" ? window.location.protocol : "http:";
-
-export const BACKEND_URL = `${resolvedBackendHost}:${backendPort}`;
-export const BACKEND_HTTP_URL = `${pageProtocol}//${BACKEND_URL}`;
-export const BACKEND_WS_URL = `${pageProtocol === "https:" ? "wss:" : "ws:"}//${BACKEND_URL}`;
-
-console.log("BACKEND_URL", BACKEND_URL);
+// The API shares the page's origin; Vite proxies it in development.
+const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+export const BACKEND_HTTP_URL = "/api";
+export const BACKEND_WS_URL = `${wsProtocol}//${window.location.host}/api`;
 
 export interface TeamInfo {
   shortName: string;
