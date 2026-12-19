@@ -7,8 +7,9 @@ on:
   push:
     tags:
       - "v*.*.*"
-  # _target so the bot can comment on PRs from forks; PR code is never checked out.
-  pull_request_target:
+  # Not pull_request_target: GitHub blocks it on public repositories. Fork PRs get a
+  # read-only token, so the bot only serves branches in this repository.
+  pull_request:
     branches: [main]
     types: [opened, edited, reopened, closed]
   issue_comment:
@@ -27,13 +28,17 @@ env:
 
 jobs:
   offer:
-    if: github.event_name == 'pull_request_target' && github.event.action != 'closed'
+    if: >-
+      github.event_name == 'pull_request' && github.event.action != 'closed' &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       pull-requests: write
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - run: .github/scripts/release.sh offer
         env:
@@ -42,7 +47,8 @@ jobs:
   decide:
     if: >-
       github.event_name == 'push' ||
-      (github.event_name == 'pull_request_target' && github.event.pull_request.merged) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.merged &&
+       github.event.pull_request.head.repo.full_name == github.repository) ||
       (github.event_name == 'issue_comment' && github.event.issue.pull_request &&
        github.event.comment.user.login == 'github-actions[bot]' &&
        contains(github.event.comment.body, '<!-- release-bot -->') &&
@@ -57,6 +63,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.event.repository.default_branch }}
           fetch-depth: 0
       - id: decide
         run: .github/scripts/release.sh decide
