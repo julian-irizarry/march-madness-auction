@@ -16,6 +16,7 @@ import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
 import { SceneCanvas } from "./home/SceneCanvas";
 import { useReducedMotion, useStage } from "./home/hooks";
+import { Ambience } from "./home/sound";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
@@ -143,7 +144,7 @@ const HomePage = () => {
   const [busy, setBusy] = useState(false);
 
   const menuRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const audio = useRef<HTMLAudioElement | null>(null);
+  const ambience = useRef<Ambience | null>(null);
   const tuneTimer = useRef<number | undefined>(undefined);
   const lastScreen = useRef<Screen>("menu");
 
@@ -167,7 +168,7 @@ const HomePage = () => {
   useEffect(
     () => () => {
       window.clearTimeout(tuneTimer.current);
-      audio.current?.pause();
+      ambience.current?.close();
     },
     [],
   );
@@ -220,16 +221,12 @@ const HomePage = () => {
 
   const toggleSound = () => {
     if (sound) {
-      audio.current?.pause();
+      ambience.current?.stop();
       setSound(false);
       return;
     }
-    if (!audio.current) {
-      audio.current = new Audio("/audio/metal.mp3");
-      audio.current.loop = true;
-    }
-    audio.current.play().catch(() => setSound(false));
-    setSound(true);
+    ambience.current ??= new Ambience();
+    setSound(ambience.current.start());
   };
 
   const open = (gameCode: string) => {
@@ -331,6 +328,7 @@ const HomePage = () => {
           showTitle={screen === "menu"}
           channel={sel}
           sound={sound}
+          onFlicker={() => ambience.current?.flicker()}
         />
 
         <div className="home-screen anim">

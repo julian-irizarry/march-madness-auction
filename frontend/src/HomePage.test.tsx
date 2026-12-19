@@ -10,11 +10,18 @@ vi.mock("react-router-dom", async (importOriginal) => ({
   useNavigate: () => mockNavigate,
 }));
 
-class MockAudio {
-  loop = false;
-  play = vi.fn().mockResolvedValue(undefined);
-  pause = vi.fn();
-}
+const ambience = {
+  start: vi.fn(() => true),
+  stop: vi.fn(),
+  flicker: vi.fn(),
+  close: vi.fn(),
+};
+
+vi.mock("./home/sound", () => ({
+  Ambience: vi.fn(function () {
+    return ambience;
+  }),
+}));
 
 const NOW = Date.UTC(2026, 11, 19, 12);
 const CLOSED = {
@@ -70,11 +77,6 @@ function lobby(code: string) {
 
 describe("HomePage", () => {
   beforeAll(() => {
-    Object.defineProperty(globalThis, "Audio", {
-      configurable: true,
-      writable: true,
-      value: MockAudio,
-    });
     // jsdom has no canvas; the scene simply doesn't draw.
     HTMLCanvasElement.prototype.getContext = vi.fn(() => null);
   });
@@ -215,5 +217,9 @@ describe("HomePage", () => {
     fireEvent.click(knob);
     expect(knob).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByText("VOL")).toBeInTheDocument();
+    expect(ambience.start).toHaveBeenCalled();
+    fireEvent.click(knob);
+    expect(ambience.stop).toHaveBeenCalled();
+    expect(screen.getByText("MUTE")).toBeInTheDocument();
   });
 });

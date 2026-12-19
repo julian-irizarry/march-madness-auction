@@ -5,14 +5,18 @@ import { H, Scene, type SceneView, W } from "./scene";
 const FRAME_MS = 83;
 
 /** The animated room behind the menu, about 12 frames a second. */
-export function SceneCanvas(view: SceneView) {
+type Props = SceneView & { onFlicker?: () => void };
+
+export function SceneCanvas({ onFlicker, ...view }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<Scene | null>(null);
   const latest = useRef(view);
+  const flicker = useRef(onFlicker);
   const frame = useRef(0);
 
   useEffect(() => {
     latest.current = view;
+    flicker.current = onFlicker;
     if (view.still) {
       scene.current?.draw(frame.current, view);
     }
@@ -28,6 +32,8 @@ export function SceneCanvas(view: SceneView) {
     let timer: number | undefined;
     const tick = () => {
       frame.current++;
+      // The scene dims the light from this frame on.
+      if (frame.current % 113 === 0) flicker.current?.();
       s.draw(frame.current, latest.current);
       if (!latest.current.still) {
         timer = window.setTimeout(tick, FRAME_MS);
