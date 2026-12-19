@@ -17,7 +17,8 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `nix develop` provides all dev tooling (Python, Node, process-compose, treefmt)
 - `nix run .#dev` starts frontend + backend locally via process-compose; Vite proxies `/api` (including WebSockets) to the backend on port 8000
 - `nix build .#image` produces the Docker image
-- Pushing a git tag (`v*.*.*`) builds the image and pushes it to `ghcr.io/julian-irizarry/march-madness-auction:<tag>`
+- Releases: a bot comment on each PR into `main` has a checkbox; ticking it tags the merge commit (bump from the PR title: `feat:` minor, `type!:` major, else patch), then builds and pushes `ghcr.io/julian-irizarry/march-madness-auction:<tag>`. Pushing a `v*.*.*` tag by hand also releases. Logic in `.github/scripts/release.sh`.
+- Tags pushed with the workflow's `GITHUB_TOKEN` don't start other workflows, so tagging and building happen in the same run.
 - No CORS: production and development both serve the API on the page's origin
 
 ## Important Files
