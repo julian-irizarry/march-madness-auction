@@ -1,7 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 
-import { BACKEND_HTTP_URL } from "./Utils";
+import { api, isGameCode, normalizeCode } from "./api/client";
+import { describeError } from "./game/messages";
+import { recentGames, rememberGame } from "./game/recent";
 import imageSrc from "./images/march_madness_logo_auction.png";
 import "./css/Fonts.css";
 import "./css/Bracket.css";
@@ -147,108 +149,54 @@ function HomePage() {
     setIsDialogOpen(true);
   };
 
-  // Check for existing session on mount
-  useEffect(() => {
-    const checkSession = async () => {
-      try {
-        const response = await fetch(`${BACKEND_HTTP_URL}/rejoin/`, {
-          credentials: "include",
-        });
-        if (response.ok) {
-          const data = await response.json();
-          const routeState = {
-            gameId: data.gameId,
-            isCreator: data.isCreator,
-            playerName: data.playerName,
-          };
-          if (data.phase === "ended") {
-            navigate("/view", { state: { gameId: data.gameId } });
-          } else if (data.phase === "auction") {
-            navigate("/game", { state: routeState });
-          } else {
-            navigate("/lobby", { state: routeState });
-          }
-        }
-      } catch (error) {
-        // No session or server down — stay on home page
-      }
-    };
-    checkSession();
-  }, [navigate]);
+  const [recent] = useState(recentGames);
 
   const handleCreateGame = async () => {
     setDialogError("");
     try {
-      const response = await fetch(`${BACKEND_HTTP_URL}/create-game/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ player: playerName }),
-      });
-
-      if (response.ok) {
-        const data = await response.json();
-        const createdGameId = data.id;
-        navigate("/lobby", {
-          state: { gameId: createdGameId, isCreator: true, playerName },
-        });
-      } else {
-        console.error("Failed to create game:", response.statusText);
-      }
+      const seat = await api.create(playerName);
+      rememberGame(seat.code);
+      navigate(`/game/${seat.code}`);
     } catch (error) {
-      console.error("Error creating game:", error);
+      setDialogError(describeError(error));
     }
+  };
+
+  const checkedCode = () => {
+    const code = normalizeCode(gameId);
+    if (!isGameCode(code)) {
+      setDialogError("A game code is six letters and numbers.");
+      return null;
+    }
+    return code;
   };
 
   const handleJoinGame = async () => {
     setDialogError("");
+    const code = checkedCode();
+    if (!code) {
+      return;
+    }
     try {
-      const response = await fetch(`${BACKEND_HTTP_URL}/join-game/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ gameId, player: playerName }),
-      });
-
-      if (response.ok) {
-        navigate("/lobby", { state: { gameId, isCreator: false, playerName } });
-        setIsDialogOpen(false);
-      } else {
-        const responseData = await response.json();
-        console.error("Error joining game:", responseData.detail);
-        setDialogError(responseData.detail);
-      }
+      await api.join(code, playerName);
+      rememberGame(code);
+      navigate(`/game/${code}`);
     } catch (error) {
-      console.error("Network error:", error);
+      setDialogError(describeError(error));
     }
   };
 
   const handleViewGame = async () => {
     setDialogError("");
+    const code = checkedCode();
+    if (!code) {
+      return;
+    }
     try {
-      const response = await fetch(`${BACKEND_HTTP_URL}/view-game/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({ gameId }),
-      });
-
-      if (response.ok) {
-        navigate("/view", { state: { gameId } });
-        setIsDialogOpen(false);
-      } else {
-        const responseData = await response.json();
-        console.error("Error viewing game:", responseData.detail);
-        setDialogError(responseData.detail);
-      }
+      await api.game(code);
+      navigate(`/game/${code}`);
     } catch (error) {
-      console.error("Network error:", error);
+      setDialogError(describeError(error));
     }
   };
 
@@ -325,6 +273,16 @@ function HomePage() {
                 >
                   View Game
                 </button>
+                {recent.map((code) => (
+                  <button
+                    type="button"
+                    key={code}
+                    className="bloodbath-button bloodbath-button--secondary"
+                    onClick={() => navigate(`/game/${code}`)}
+                  >
+                    Back to {code}
+                  </button>
+                ))}
               </div>
             </div>
           </div>
@@ -381,6 +339,7 @@ function HomePage() {
                       id="player-name-input"
                       className="bloodbath-field__input"
                       type="text"
+                      maxLength={20}
                       value={playerName}
                       onChange={(event) =>
                         setPlayerName(event.currentTarget.value)
@@ -396,6 +355,8 @@ function HomePage() {
                       id="game-id-input"
                       className="bloodbath-field__input"
                       type="text"
+                      maxLength={6}
+                      autoCapitalize="characters"
                       value={gameId}
                       onChange={(event) => setGameId(event.currentTarget.value)}
                     />

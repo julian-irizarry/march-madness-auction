@@ -1,19 +1,20 @@
 import React, { useState, useEffect } from "react";
 
-import { BACKEND_HTTP_URL } from "./Utils";
-
 interface BidProps {
-  gameId: string;
-  player: string;
   currentHighestBid: number;
   team: string;
   balance: number;
   disabled?: boolean;
+  /** Why bidding is off, shown on the button. */
+  disabledLabel?: string;
+  /** Sends the bid; resolves to a message when it was refused. */
+  onBid: (amount: number) => Promise<string | null>;
 }
 
 function Bid(props: BidProps) {
   const [bid, setBid] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const minimumBid = props.currentHighestBid + 1;
   const auctionDisabled = Boolean(props.disabled);
   const insufficientBalance = !auctionDisabled && props.balance < minimumBid;
@@ -24,6 +25,7 @@ function Bid(props: BidProps) {
 
   useEffect(() => {
     setBid(Math.max(0, props.currentHighestBid + 1).toString());
+    setError("");
   }, [props.currentHighestBid]);
 
   const formatCurrency = (value: number) =>
@@ -57,47 +59,22 @@ function Bid(props: BidProps) {
     if (isSubmitting || auctionDisabled) return;
 
     const bidNumber = parseInt(bid, 10);
-    // Validate bid
     if (isNaN(bidNumber)) {
-      alert("Please enter a valid number for your bid.");
+      setError("Enter a whole number of dollars.");
       return;
     }
-
     if (bidNumber <= props.currentHighestBid) {
-      alert("Your bid must be higher than the current highest bid.");
+      setError(`Bid more than $${props.currentHighestBid}.`);
       return;
     }
-
     if (bidNumber > props.balance) {
-      alert("Your bid cannot exceed your available balance.");
+      setError(`You only have $${props.balance}.`);
       return;
     }
 
     setIsSubmitting(true);
-    try {
-      const response = await fetch(`${BACKEND_HTTP_URL}/bid/`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        credentials: "include",
-        body: JSON.stringify({
-          gameId: props.gameId,
-          player: props.player,
-          bid: bidNumber,
-          team: props.team,
-        }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Bid submission failed");
-      }
-    } catch (error) {
-      console.error("Error posting bid:", error);
-      alert("Failed to submit bid. Please try again.");
-    } finally {
-      setIsSubmitting(false);
-    }
+    setError((await props.onBid(bidNumber)) ?? "");
+    setIsSubmitting(false);
   };
 
   return (
@@ -162,7 +139,7 @@ function Bid(props: BidProps) {
           {isSubmitting
             ? "Submitting..."
             : auctionDisabled
-              ? "Awaiting team"
+              ? props.disabledLabel || "Awaiting team"
               : insufficientBalance
                 ? "Insufficient funds"
                 : `Bid ${formatCurrency(effectiveBid || minimumBid)}`}
@@ -170,12 +147,17 @@ function Bid(props: BidProps) {
       </div>
 
       <div className="bid-panel-controls__footer">
-        <span className="bid-panel-controls__helper">
-          {auctionDisabled
-            ? "Waiting for the next team"
-            : insufficientBalance
-              ? `Need ${formatCurrency(minimumBid)} to enter`
-              : `Minimum ${formatCurrency(minimumBid)}`}
+        <span
+          className="bid-panel-controls__helper"
+          role={error ? "alert" : undefined}
+        >
+          {error
+            ? error
+            : auctionDisabled
+              ? "Waiting for the next team"
+              : insufficientBalance
+                ? `Need ${formatCurrency(minimumBid)} to enter`
+                : `Minimum ${formatCurrency(minimumBid)}`}
         </span>
 
         <span className="bid-panel-controls__balance">

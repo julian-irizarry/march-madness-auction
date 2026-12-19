@@ -1,0 +1,94 @@
+import React, { useEffect } from "react";
+import { Link, Navigate, useParams } from "react-router-dom";
+
+import { isGameCode, normalizeCode } from "./api/client";
+import { rememberGame } from "./game/recent";
+import { useGame } from "./game/useGame";
+import GamePage from "./GamePage";
+import LobbyPage from "./LobbyPage";
+import ViewPage from "./ViewPage";
+import "./css/Fonts.css";
+import "./css/BloodbathPages.css";
+
+/** `/game/:code`: one socket for the game, and the page for its phase. */
+function GameRoute() {
+  const { code: raw = "" } = useParams();
+  const code = normalizeCode(raw);
+  if (code !== raw) {
+    return <Navigate to={`/game/${code}`} replace />;
+  }
+  if (!isGameCode(code)) {
+    return <Message text="That isn't a game code." />;
+  }
+  return <GameScreen key={code} code={code} />;
+}
+
+function GameScreen({ code }: { code: string }) {
+  const game = useGame(code);
+  const { state, connection } = game;
+  const seated = state?.you !== null && state?.you !== undefined;
+
+  useEffect(() => {
+    if (seated) {
+      rememberGame(code);
+    }
+  }, [code, seated]);
+
+  if (connection === "not_found") {
+    return <Message text={`There's no game ${code}.`} />;
+  }
+  if (connection === "failed") {
+    return (
+      <Message text="The server closed the connection. Reload to try again." />
+    );
+  }
+  if (!state) {
+    return <Message text="Connecting..." plain />;
+  }
+
+  const banner =
+    connection === "reconnecting" ? (
+      <div className="connection-banner" role="status">
+        Reconnecting...
+      </div>
+    ) : null;
+
+  switch (state.game.phase.phase) {
+    case "lobby":
+      return (
+        <>
+          {banner}
+          <LobbyPage game={game} state={state} />
+        </>
+      );
+    case "auction":
+      return (
+        <>
+          {banner}
+          <GamePage game={game} state={state} />
+        </>
+      );
+    case "drafted":
+      return (
+        <>
+          {banner}
+          <ViewPage game={game} state={state} />
+        </>
+      );
+  }
+}
+
+function Message({ text, plain }: { text: string; plain?: boolean }) {
+  return (
+    <div className="bloodbath-page">
+      <div className="bloodbath-page__inner">
+        <div className="view-page__empty">
+          <p>{text}</p>
+          {plain ? null : <Link to="/">Back to the start</Link>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default GameRoute;

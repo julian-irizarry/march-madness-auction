@@ -1,7 +1,8 @@
-import React, { useEffect, useState, useCallback } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import React, { useMemo } from "react";
 
-import { BACKEND_HTTP_URL, BACKEND_WS_URL } from "./Utils";
+import type { Match } from "./api/protocol";
+import { lotTeam, ownerOf, playerInfos, teamNames } from "./game/teams";
+import type { GameState, UseGame } from "./game/useGame";
 import "./css/Fonts.css";
 import "./css/BloodbathPages.css";
 import "./css/ViewPage.css";
@@ -12,11 +13,11 @@ interface LeaderboardEntry {
   balance: number;
   spent: number;
   teamsOwned: number;
+  alive: number;
   teams: Array<{
     name: string;
     seed: number;
-    region: string;
-    purchasePrice: number | null;
+    purchasePrice: number;
     points: number;
   }>;
 }
@@ -34,12 +35,10 @@ interface SaleRecord {
   region: string;
   buyer: string;
   price: number;
-  numBids: number;
 }
 
 interface StatsData {
   gameId: string;
-  phase: string;
   leaderboard: LeaderboardEntry[];
   avgCostPerSeed: SeedCost[];
   auctionHistory: SaleRecord[];
@@ -51,125 +50,99 @@ function formatCurrency(value: number) {
   return `$${Math.max(0, Math.round(value)).toLocaleString()}`;
 }
 
-function ViewPage() {
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [gameId, setGameId] = useState<string>(location.state?.gameId || "");
-  const [stats, setStats] = useState<StatsData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
+/** Everything on the page, from the drafted game and the latest results. */
+function buildStats(state: GameState, matches: Map<string, Match>): StatsData {
+  const { game, field, code } = state;
+  const names = teamNames(matches);
+  const players = playerInfos(
+    game,
+    field,
+    names,
+    code,
+    matches,
+    state.standings,
+  );
+  const byId = new Map(
+    Object.entries(game.players).map(([id, p]) => [Number(id), p.name]),
+  );
 
-  // Recover gameId from session if needed
-  useEffect(() => {
-    if (gameId) return;
-    const recover = async () => {
-      try {
-        const response = await fetch(`${BACKEND_HTTP_URL}/rejoin/`, {
-          credentials: "include",
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setGameId(data.gameId);
-        } else {
-          navigate("/");
-        }
-      } catch {
-        navigate("/");
-      }
+  const leaderboard = state.standings.map((s) => {
+    const info = players.get(byId.get(s.player) ?? "");
+    return {
+      name: s.name,
+      points: s.points,
+      balance: info?.balance ?? 0,
+      spent: s.spent,
+      teamsOwned: s.lots,
+      alive: s.alive,
+      teams: (info?.teams ?? []).map((t) => ({
+        name: t.shortName,
+        seed: t.seed,
+        purchasePrice: t.purchasePrice ?? 0,
+        points: t.points ?? 0,
+      })),
     };
-    recover();
-  }, [gameId, navigate]);
+  });
 
-  // Fetch stats
-  const fetchStats = useCallback(async () => {
-    if (!gameId) return;
-    try {
-      const response = await fetch(`${BACKEND_HTTP_URL}/game/${gameId}/stats`, {
-        credentials: "include",
-      });
-      if (response.ok) {
-        const data: StatsData = await response.json();
-        setStats(data);
-      }
-    } catch (error) {
-      console.error("Failed to fetch stats:", error);
-    } finally {
-      setLoading(false);
-    }
-  }, [gameId]);
+  const sales = game.lots
+    .map((lot) => ({ lot, owner: ownerOf(game, lot.id) }))
+    .filter((x) => x.owner !== null)
+    .sort((a, b) => a.owner!.at - b.owner!.at)
+    .map(({ lot, owner }) => {
+      const team = lotTeam(lot, field, names);
+      return {
+        team: team.shortName,
+        seed: team.seed,
+        region: team.region,
+        buyer: owner!.name,
+        price: owner!.price,
+      };
+    });
 
-  useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
+  const seeds = new Map<number, { total: number; count: number }>();
+  sales.forEach((sale) => {
+    const entry = seeds.get(sale.seed) ?? { total: 0, count: 0 };
+    seeds.set(sale.seed, {
+      total: entry.total + sale.price,
+      count: entry.count + 1,
+    });
+  });
+  const avgCostPerSeed = Array.from(seeds.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([seed, { total, count }]) => ({
+      seed,
+      avgCost: total / count,
+      totalSpent: total,
+      teamsSold: count,
+    }));
 
-  // WebSocket for live updates — re-fetch stats when player data changes
-  useEffect(() => {
-    if (!gameId) return;
-
-    const ws = new WebSocket(`${BACKEND_WS_URL}/ws/${gameId}`);
-
-    ws.onmessage = (event) => {
-      if (event.data === "gameStarted") return;
-      try {
-        const data = JSON.parse(event.data);
-        // Re-fetch stats when players update (means a bid finalized or scores changed)
-        if ("players" in data) {
-          fetchStats();
-        }
-      } catch {
-        // ignore parse errors
-      }
-    };
-
-    return () => {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.close();
-      }
-    };
-  }, [gameId, fetchStats]);
-
-  const handleRefreshScores = async () => {
-    if (!gameId || refreshing) return;
-    setRefreshing(true);
-    try {
-      const response = await fetch(
-        `${BACKEND_HTTP_URL}/game/${gameId}/refresh-scores`,
-        {
-          method: "POST",
-          credentials: "include",
-        },
-      );
-      if (response.ok) {
-        await fetchStats();
-      }
-    } catch (error) {
-      console.error("Failed to refresh scores:", error);
-    } finally {
-      setRefreshing(false);
-    }
+  return {
+    gameId: code,
+    leaderboard,
+    avgCostPerSeed,
+    auctionHistory: sales,
+    totalTeamsSold: sales.length,
+    totalTeamsUnsold: game.lots.length - sales.length,
   };
+}
 
-  if (loading) {
-    return (
-      <div className="bloodbath-page">
-        <div className="bloodbath-page__inner">
-          <div className="view-page__loading">Loading stats...</div>
-        </div>
-      </div>
-    );
-  }
+function liveGames(matches: Map<string, Match>): Match[] {
+  return Array.from(matches.values())
+    .filter((m) => m.status.state === "live")
+    .sort((a, b) => a.starts_at - b.starts_at);
+}
 
-  if (!stats) {
-    return (
-      <div className="bloodbath-page">
-        <div className="bloodbath-page__inner">
-          <div className="view-page__empty">Could not load game stats.</div>
-        </div>
-      </div>
-    );
-  }
+interface ViewPageProps {
+  game: UseGame;
+  state: GameState;
+}
 
-  const isLive = stats.phase === "auction";
+function ViewPage({ game, state }: ViewPageProps) {
+  const stats = useMemo(
+    () => buildStats(state, game.matches),
+    [state, game.matches],
+  );
+  const live = useMemo(() => liveGames(game.matches), [game.matches]);
 
   return (
     <div className="bloodbath-page">
@@ -181,22 +154,14 @@ function ViewPage() {
               <div className="graveyard-bracket__brand-main">Stats</div>
               <div className="graveyard-bracket__brand-accent">Dashboard</div>
             </div>
-            {isLive && (
+            {live.length > 0 && (
               <span className="view-page__live-badge">
                 <span className="view-page__live-dot" />
-                Live Auction
+                {live.length} {live.length === 1 ? "game" : "games"} live
               </span>
             )}
             <span className="view-page__game-id">Game {stats.gameId}</span>
           </div>
-          <button
-            type="button"
-            className="view-page__refresh-btn"
-            onClick={handleRefreshScores}
-            disabled={refreshing}
-          >
-            {refreshing ? "Refreshing..." : "Refresh Scores"}
-          </button>
         </div>
 
         {/* Summary chips */}
@@ -238,7 +203,7 @@ function ViewPage() {
                   <th>Player</th>
                   <th>Points</th>
                   <th>Spent</th>
-                  <th>Balance</th>
+                  <th>Alive</th>
                   <th>Teams</th>
                 </tr>
               </thead>
@@ -254,7 +219,7 @@ function ViewPage() {
                       {formatCurrency(player.spent)}
                     </td>
                     <td className="stat-table__number">
-                      {formatCurrency(player.balance)}
+                      {player.alive}/{player.teamsOwned}
                     </td>
                     <td>
                       <div className="stat-table__teams">
@@ -264,7 +229,8 @@ function ViewPage() {
                             key={team.name}
                           >
                             {team.name} ({team.seed}) —{" "}
-                            {formatCurrency(team.purchasePrice || 0)}
+                            {formatCurrency(team.purchasePrice)}
+                            {team.points > 0 ? ` · ${team.points} pts` : ""}
                           </span>
                         ))}
                       </div>
@@ -274,6 +240,33 @@ function ViewPage() {
               </tbody>
             </table>
           </div>
+
+          {live.length > 0 && (
+            <div className="stat-card view-page__grid--full">
+              <h2 className="stat-card__title">Live Now</h2>
+              <table className="stat-table">
+                <tbody>
+                  {live.map((m) => (
+                    <tr key={m.id}>
+                      {m.sides.map((side) => (
+                        <td key={side.team} className="stat-table__name">
+                          {side.name}{" "}
+                          <span className="stat-table__gold">
+                            {side.score ?? 0}
+                          </span>
+                        </td>
+                      ))}
+                      <td className="stat-table__number">
+                        {m.status.state === "live"
+                          ? `${m.status.period > 2 ? "OT" : m.status.period === 1 ? "1st" : "2nd"} ${m.status.clock}`
+                          : ""}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
 
           {/* Avg Cost Per Seed */}
           <div className="stat-card">
@@ -331,7 +324,6 @@ function ViewPage() {
                     <th>Seed</th>
                     <th>Buyer</th>
                     <th>Price</th>
-                    <th>Bids</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -357,13 +349,12 @@ function ViewPage() {
                       <td className="stat-table__number stat-table__ember">
                         {sale.price > 0 ? formatCurrency(sale.price) : "—"}
                       </td>
-                      <td className="stat-table__number">{sale.numBids}</td>
                     </tr>
                   ))}
                   {stats.auctionHistory.length === 0 && (
                     <tr>
                       <td
-                        colSpan={6}
+                        colSpan={5}
                         style={{
                           textAlign: "center",
                           color: "var(--bloodbath-copy-muted)",

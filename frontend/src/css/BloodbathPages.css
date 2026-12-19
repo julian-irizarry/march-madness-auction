@@ -577,7 +577,45 @@
 
 .bloodbath-simple-lobby__action {
   display: flex;
-  justify-content: center;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
+.bloodbath-simple-lobby__join {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  width: min(320px, 100%);
+}
+
+.bloodbath-simple-lobby__kick {
+  cursor: pointer;
+  border-color: var(--bloodbath-border-strong);
+  background: rgba(60, 14, 8, 0.94);
+  color: var(--bloodbath-ember);
+}
+
+.bloodbath-simple-lobby__kick:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+/* Shown over any game page while the socket reconnects. */
+.connection-banner {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 50;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border: 1px solid var(--bloodbath-border-strong);
+  background: rgba(20, 10, 8, 0.94);
+  color: var(--bloodbath-gold);
+  font-family: "Barlow Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 
 @media (max-width: 1024px) {

@@ -1,4 +1,4 @@
-# Python packages come from nixpkgs (flake.lock), updated by update-flake-lock.yml.
+# Rust crates are pinned in backend/Cargo.lock; nixpkgs (flake.lock) by update-flake-lock.yml.
 version: 2
 updates:
   - package-ecosystem: npm

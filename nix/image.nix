@@ -1,8 +1,7 @@
 {
   pkgs,
-  pythonEnv,
+  server,
   frontendSrc,
-  backendSrc,
 }:
 let
   frontend = pkgs.buildNpmPackage {
@@ -24,35 +23,19 @@ let
       runHook postInstall
     '';
   };
-
-  backend = pkgs.runCommand "march-madness-backend" { } ''
-    mkdir -p $out/app
-    cp -r ${backendSrc}/app $out/app/
-  '';
 in
 {
-  inherit frontend backend;
+  inherit frontend;
 
-  # One container: FastAPI serves the API under /api and the built frontend.
+  # One container: the Rust server answers /api and serves the built frontend.
   image = pkgs.dockerTools.buildLayeredImage {
     name = "march-madness-auction";
     tag = "latest";
-    contents = [
-      pkgs.fakeNss
-      backend
-    ];
+    contents = [ pkgs.fakeNss ];
     extraCommands = "mkdir -m 1777 tmp data";
     config = {
-      Cmd = [
-        "${pythonEnv}/bin/uvicorn"
-        "app.api:app"
-        "--host"
-        "0.0.0.0"
-        "--port"
-        "8000"
-      ];
+      Cmd = [ "${server}/bin/mma-server" ];
       User = "65534:65534";
-      WorkingDir = "/app";
       Env = [
         "FRONTEND_DIR=${frontend}"
         "STATE_DIR=/data"

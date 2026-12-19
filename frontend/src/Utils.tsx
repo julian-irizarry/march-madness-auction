@@ -1,8 +1,3 @@
-// The API shares the page's origin; Vite proxies it in development.
-const wsProtocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-export const BACKEND_HTTP_URL = "/api";
-export const BACKEND_WS_URL = `${wsProtocol}//${window.location.host}/api`;
-
 export interface TeamInfo {
   shortName: string;
   urlName: string;
