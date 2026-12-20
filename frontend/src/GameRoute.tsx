@@ -53,7 +53,7 @@ function GameScreen({ code }: { code: string }) {
           Reconnecting...
         </div>
       )}
-      {state.game.practice && (
+      {state.game.practice && state.game.phase.phase !== "lobby" && (
         <div className="practice-banner" role="note">
           Practice · {state.year} bracket · doesn't count
         </div>

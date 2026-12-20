@@ -23,16 +23,16 @@ export function useReducedMotion(): boolean {
 }
 
 // The scene is 1440x900; the TV and its knobs span about 860 of that around x 720.
-const STAGE_W = 1440;
+export const STAGE_W = 1440;
 const STAGE_H = 900;
 const TV_W = 860;
 
 export type Stage = { scale: number; left: number; top: number };
 
-/** Fit the whole scene, or crop to the TV when the whole scene would be too small. */
-export function stageFor(vw: number, vh: number): Stage {
+/** Fit the whole scene, or crop to the middle `keep` pixels when the whole scene would be too small. */
+export function stageFor(vw: number, vh: number, keep = TV_W): Stage {
   const whole = Math.min(vw / STAGE_W, vh / STAGE_H);
-  const tv = Math.min(vw / TV_W, vh / STAGE_H);
+  const tv = Math.min(vw / keep, vh / STAGE_H);
   const scale = whole >= tv * 0.75 ? whole : tv;
   return {
     scale,
@@ -41,16 +41,16 @@ export function stageFor(vw: number, vh: number): Stage {
   };
 }
 
-export function useStage(): Stage {
+export function useStage(keep = TV_W): Stage {
   const [stage, setStage] = useState(() =>
-    stageFor(window.innerWidth, window.innerHeight),
+    stageFor(window.innerWidth, window.innerHeight, keep),
   );
   useEffect(() => {
     const update = () =>
-      setStage(stageFor(window.innerWidth, window.innerHeight));
+      setStage(stageFor(window.innerWidth, window.innerHeight, keep));
     window.addEventListener("resize", update);
     return () => window.removeEventListener("resize", update);
-  }, []);
+  }, [keep]);
   return stage;
 }
 

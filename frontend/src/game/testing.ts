@@ -18,7 +18,7 @@ export function lobbyGame(): Game {
       bid_clock_ms: 8000,
       open_clock_ms: 15000,
       between_lots_ms: 3000,
-      max_players: 12,
+      max_players: 16,
       scoring: "per_win",
     },
     host: 0,

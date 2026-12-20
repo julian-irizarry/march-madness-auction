@@ -34,6 +34,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `frontend/src/GameRoute.tsx` -- `/game/:code`: one socket, and the lobby, auction or standings page by phase.
 - `frontend/src/game/teams.ts` -- The field and lots turned into the `TeamInfo`/`PlayerInfo` shapes the pages draw.
 - `frontend/src/HomePage.tsx` -- Home: a menu on an old TV in a pixel-art room (`home/scene.ts` draws the room on a 480x300 canvas, dithered to one palette, shown at 3x).
+- `frontend/src/LobbyPage.tsx` -- The lobby: a séance circle of candles on center court, one per player, up to 16 (`lobby/scene.ts` draws it with the same engine, `home/pixels.ts`; `lobby/seats.ts` says who sits where). Kicks, leaving and starting play their animation before the command goes out.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
 
 ## Commands

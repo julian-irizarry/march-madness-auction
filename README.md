@@ -38,7 +38,7 @@ that carries the visitor's address (for example `CF-Connecting-IP`).
 
 The code is under the [MIT License](LICENSE), except for these files, which it does not cover:
 
-- The home page's artwork and soundtrack, `frontend/src/home/scene.ts`, `frontend/src/home/icons.tsx` and `frontend/src/home/sound.ts`, and the images in `frontend/src/images/`: all rights reserved.
+- The home page's and the lobby's artwork and soundtrack, `frontend/src/home/scene.ts`, `frontend/src/home/pixels.ts`, `frontend/src/home/icons.tsx`, `frontend/src/home/sound.ts` and `frontend/src/lobby/scene.ts`, and the images in `frontend/src/images/`: all rights reserved.
 - Fonts, which keep their own licenses: Creepster, Jersey 10 and Silkscreen (SIL Open Font License 1.1, installed from npm), and the fonts in `frontend/public/fonts/` and `frontend/src/fonts/`.
 
 Not affiliated with or endorsed by the NCAA. March Madness is a registered trademark of the NCAA.

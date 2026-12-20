@@ -1,0 +1,525 @@
+/* The lobby: a 1440x900 stage over a 480x300 pixel canvas, scaled to fit. */
+.lobby {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #050303;
+  color: #efe6dc;
+  font-family: "Jersey 10", monospace;
+}
+
+.lobby-stage {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  transform-origin: 0 0;
+}
+
+.lobby-canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1440px;
+  height: 900px;
+  image-rendering: pixelated;
+}
+
+.lobby p {
+  margin: 0;
+}
+
+.lobby-btn {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.lobby-btn:focus-visible {
+  outline: 3px solid #efe6dc;
+  outline-offset: 3px;
+}
+
+.lobby-btn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* Header, top left. */
+.lobby-head {
+  position: absolute;
+  left: 48px;
+  top: 36px;
+  width: 560px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lobby-head__channel {
+  font-family: "Silkscreen", monospace;
+  font-size: 18px;
+  line-height: 22px;
+  color: #8f7f76;
+}
+
+.lobby-title {
+  margin: 0;
+  font-family: "Creepster", "Jersey 10", cursive;
+  font-weight: 400;
+  font-size: 76px;
+  line-height: 76px;
+  letter-spacing: 2px;
+  color: #d8392c;
+  text-shadow:
+    0 3px 0 #2a0606,
+    0 0 18px rgba(216, 57, 44, 0.35);
+  animation: lobby-flick 5.3s linear infinite;
+}
+
+.lobby-head__status {
+  font-family: "Silkscreen", monospace;
+  font-size: 20px;
+  line-height: 26px;
+  color: #c9b0a4;
+}
+
+/* The way out: a quiet link that lights up like the clues do. */
+.lobby-back {
+  position: absolute;
+  left: 44px;
+  top: 214px;
+  height: 32px;
+  padding: 0 6px;
+  border: none;
+  background: transparent;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  color: #8f7f76;
+  text-decoration: none;
+}
+
+.lobby-back:hover,
+.lobby-back:focus-visible {
+  outline: none;
+  color: #efe6dc;
+  text-shadow:
+    0 0 8px rgba(239, 230, 220, 0.35),
+    0 2px 0 #070505;
+}
+
+.lobby-back__arrow {
+  display: inline-block;
+}
+
+.lobby-back:hover .lobby-back__arrow,
+.lobby-back:focus-visible .lobby-back__arrow {
+  animation: lobby-nudge 0.5s steps(2) infinite;
+}
+
+.lobby-season {
+  position: absolute;
+  right: 48px;
+  top: 44px;
+  padding: 6px 14px;
+  border: 2px dashed transparent;
+  font-family: "Silkscreen", monospace;
+  font-size: 18px;
+  line-height: 22px;
+  color: #ff5a4e;
+}
+
+.lobby-season--practice {
+  border-color: #ffb14e;
+  color: #ffb14e;
+}
+
+.lobby-alert {
+  position: absolute;
+  left: 50%;
+  top: 92px;
+  transform: translateX(-50%);
+  max-width: 560px;
+  padding: 8px 14px;
+  border: 2px solid #5e1416;
+  background: rgba(10, 4, 4, 0.9);
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  line-height: 18px;
+  color: #ff5a4e;
+  text-align: center;
+}
+
+/* Seats: the candle and the name together answer the pointer. */
+.lobby-seats {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lobby-seat {
+  position: absolute;
+}
+
+.lobby-seat__label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.lobby-seat__name {
+  font-size: 30px;
+  line-height: 26px;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  color: #aea38a;
+  text-shadow:
+    0 0 8px rgba(0, 0, 0, 0.9),
+    0 2px 0 #070505;
+}
+
+.lobby-seat__name.is-host {
+  color: #ff5a4e;
+}
+
+.lobby-seat__tag {
+  font-family: "Silkscreen", monospace;
+  font-size: 13px;
+  line-height: 14px;
+  color: #8f7f76;
+}
+
+.lobby-seat__tag.is-host {
+  color: #d8392c;
+}
+
+.lobby-seat__snuff {
+  margin-top: 2px;
+  min-width: 64px;
+  height: 26px;
+  padding: 0 8px;
+  border: 2px solid #5e1416;
+  background: #120606;
+  color: #ff5a4e;
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  opacity: 0;
+}
+
+.lobby-seat:hover .lobby-seat__snuff,
+.lobby-seat:focus-within .lobby-seat__snuff {
+  opacity: 1;
+}
+
+/* The code, chalked in the middle of the circle. */
+/* Anchored at the top, so the join form adds below without moving the code. */
+.lobby-code {
+  position: absolute;
+  left: 720px;
+  top: 440px;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.lobby-code__say {
+  font-family: "Silkscreen", monospace;
+  font-size: 15px;
+  line-height: 18px;
+  color: #7e7a5e;
+}
+
+.lobby-code__value {
+  font-size: 104px;
+  line-height: 86px;
+  letter-spacing: 12px;
+  padding-left: 12px;
+  color: #aea38a;
+  text-shadow:
+    0 0 14px rgba(174, 163, 138, 0.22),
+    2px 3px 0 rgba(7, 5, 5, 0.8);
+}
+
+.lobby-code__copy {
+  margin-top: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border: 2px solid #58563f;
+  background: rgba(7, 5, 5, 0.6);
+  color: #aea38a;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+}
+
+.lobby-join {
+  margin-top: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 2px solid #3b2a2b;
+  background: rgba(7, 5, 5, 0.75);
+}
+
+.lobby-join__label {
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  color: #8f7f76;
+}
+
+.lobby-join__input {
+  width: 200px;
+  height: 36px;
+  padding: 0 8px;
+  border: 2px solid #58563f;
+  background: #0a0606;
+  color: #efe6dc;
+  font-family: "Jersey 10", monospace;
+  font-size: 24px;
+  text-transform: uppercase;
+}
+
+.lobby-join__go {
+  height: 36px;
+  padding: 0 12px;
+  border: none;
+  background: #efe6dc;
+  color: #140606;
+  font-family: "Jersey 10", monospace;
+  font-size: 22px;
+  letter-spacing: 2px;
+}
+
+/* The clipboard and the matchbox: hit areas over the drawings, labelled above. */
+.lobby-clip,
+.lobby-start {
+  position: absolute;
+  top: 670px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  white-space: nowrap;
+  text-align: left;
+}
+
+.lobby-clip {
+  left: 48px;
+  width: 320px;
+  height: 206px;
+  padding: 0 0 0 40px;
+  border: none;
+  background: transparent;
+  align-items: flex-start;
+}
+
+.lobby-clip:focus-visible,
+.lobby-match:focus-visible {
+  outline: none;
+}
+
+.lobby-start {
+  left: 1132px;
+  pointer-events: none;
+}
+
+.lobby-label {
+  font-family: "Jersey 10", monospace;
+  font-size: 24px;
+  line-height: 22px;
+  letter-spacing: 2px;
+  color: #c9b0a4;
+  text-shadow: 0 2px 0 #070505;
+}
+
+.lobby-label.is-hot {
+  color: #efe6dc;
+}
+
+.lobby-label__sub {
+  font-family: "Silkscreen", monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: #8f7f76;
+}
+
+.lobby-label__sub.is-warn {
+  color: #ff5a4e;
+}
+
+.lobby-match {
+  position: absolute;
+  left: 1074px;
+  top: 730px;
+  width: 300px;
+  height: 150px;
+  border: none;
+  background: transparent;
+}
+
+.lobby-match:disabled {
+  cursor: not-allowed;
+}
+
+/* The rules up close. */
+.lobby-sheet {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 3, 3, 0.8);
+}
+
+.lobby-sheet__backdrop {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: none;
+  background: transparent;
+}
+
+.lobby-sheet__board {
+  position: absolute;
+  left: 420px;
+  top: 40px;
+  width: 600px;
+  height: 760px;
+  animation: lobby-lift 0.3s steps(5);
+}
+
+.lobby-sheet__art {
+  position: absolute;
+  inset: 0;
+  width: 600px;
+  height: 760px;
+  image-rendering: pixelated;
+}
+
+.lobby-sheet__page {
+  position: absolute;
+  left: 52px;
+  top: 70px;
+  width: 470px;
+  display: flex;
+  flex-direction: column;
+}
+
+.lobby-sheet__title {
+  margin: 0;
+  font-family: "Jersey 10", monospace;
+  font-weight: 400;
+  font-size: 52px;
+  line-height: 46px;
+  letter-spacing: 2px;
+  color: #22181a;
+}
+
+.lobby-sheet__by {
+  margin: 0 0 14px;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  line-height: 18px;
+  color: #4d3533;
+}
+
+.lobby-rule {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 2px solid rgba(77, 53, 51, 0.4);
+}
+
+.lobby-rule__label {
+  width: 150px;
+  flex: none;
+  font-family: "Silkscreen", monospace;
+  font-size: 14px;
+  line-height: 16px;
+  color: #3b2a2b;
+}
+
+.lobby-rule__value {
+  flex: 1;
+  font-family: "Jersey 10", monospace;
+  font-size: 40px;
+  line-height: 36px;
+  color: #140606;
+}
+
+.lobby-rule__step {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border: 2px solid #4d3533;
+  background: rgba(239, 230, 220, 0.3);
+  color: #22181a;
+  font-family: "Jersey 10", monospace;
+  font-size: 32px;
+}
+
+.lobby-rule__step:focus-visible {
+  outline-color: #22181a;
+}
+
+.lobby-sheet__down {
+  position: absolute;
+  left: 620px;
+  top: 820px;
+  width: 200px;
+  height: 52px;
+  border: 3px solid #8a7a70;
+  background: #0a0505;
+  color: #efe6dc;
+  font-family: "Jersey 10", monospace;
+  font-size: 30px;
+  letter-spacing: 3px;
+}
+
+@keyframes lobby-flick {
+  0%,
+  48%,
+  56%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  52% {
+    opacity: 0.98;
+  }
+  54% {
+    opacity: 0.92;
+  }
+}
+
+@keyframes lobby-nudge {
+  50% {
+    transform: translateX(-4px);
+  }
+}
+
+@keyframes lobby-lift {
+  from {
+    transform: translate(-510px, 350px) scale(0.14, 0.07) rotate(-20deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby .anim,
+  .lobby-back__arrow {
+    animation: none !important;
+  }
+}
