@@ -16,7 +16,7 @@ import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
 import { SceneCanvas } from "./home/SceneCanvas";
 import { useReducedMotion, useSound, useStage } from "./home/hooks";
-import { Gavel, Paddle } from "./home/icons";
+import { Jersey, Whistle } from "./home/icons";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
@@ -33,15 +33,15 @@ const CARDS = [
     id: "host",
     verb: "HOST",
     tag: "P1",
-    line: "RUN THE AUCTION. SHARE THE CODE.",
-    Icon: Gavel,
+    line: "BLOW THE WHISTLE. SHARE THE CODE.",
+    Icon: Whistle,
   },
   {
     id: "join",
     verb: "JOIN",
     tag: "P2+",
-    line: "GOT A CODE? GRAB A PADDLE.",
-    Icon: Paddle,
+    line: "GOT A CODE? SUIT UP.",
+    Icon: Jersey,
   },
 ] as const;
 

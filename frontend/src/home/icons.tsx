@@ -3,50 +3,50 @@
 const INK: Record<string, string> = {
   c: "#efe6dc",
   m: "#a8968c",
-  l: "#c08a5c",
-  w: "#8a5a3c",
-  d: "#5a3624",
+  g: "#5e504a",
+  k: "#140606",
   r: "#e0241f",
 };
 
-const GAVEL = [
-  "................",
-  "................",
-  "......mllllllm..",
-  ".....mmwwwwwwmm.",
-  ".....mmwwwwwwmm.",
-  ".....mmddddddmm.",
-  "......mddddddm..",
-  ".........lw.....",
-  "........lw......",
-  ".......lw.......",
-  "......lw........",
-  ".....lw.........",
-  "....lw...llllll.",
-  "...lw...wwwwwwww",
-  "..dd....dddddddd",
+// A referee's whistle on its cord: the host runs the game.
+const WHISTLE = [
+  "...............r",
+  "..............r.",
+  "..............r.",
+  ".............r..",
+  "...........mmr..",
+  "..........m..m..",
+  "........cccmm...",
+  ".ccccckkccmmmm..",
+  ".mmmmmmmmmmmmmm.",
+  ".mmmmmmmmmmmmmg.",
+  ".gggggggmmmmmgg.",
+  "......mmmmmmmgg.",
+  "......gmmmmmggg.",
+  ".......gmmmggg..",
+  "........gggg....",
   "................",
 ];
 
-const PADDLE = [
-  "....cccccccc....",
-  "..cccccccccccc..",
-  ".cccccccccccccc.",
-  ".cccccrrrrccccc.",
-  ".cccccccrrccccc.",
-  ".ccccccrrcccccc.",
-  ".ccccccrrcccccc.",
-  "..cccccrrccccc..",
+// A tank-top jersey with a red number: joining is suiting up.
+const JERSEY = [
+  "...ccc....ccc...",
+  "...ccc....ccc...",
+  "...cccc..cccc...",
   "...cccccccccc...",
-  ".....cccccc.....",
-  "......dwwd......",
-  ".......wd.......",
-  ".......wd.......",
-  ".......wd.......",
-  ".......wd.......",
-  "......dwwd......",
+  "..cccccccccccc..",
+  "..ccccrrrrcccc..",
+  "..ccccccrrcccc..",
+  "..cccccrrccccc..",
+  "..cccccrrccccc..",
+  "..ccccrrcccccc..",
+  "..ccccrrcccccc..",
+  "..ccccrccccccc..",
+  "..mmmmmmmmmmmm..",
+  "..cccccccccrcc..",
+  "..ccccccccrrcc..",
+  "................",
 ];
-
 function Pixels({ rows, className }: { rows: string[]; className?: string }) {
   return (
     <svg
@@ -73,9 +73,9 @@ function Pixels({ rows, className }: { rows: string[]; className?: string }) {
   );
 }
 
-export const Gavel = (p: { className?: string }) => (
-  <Pixels rows={GAVEL} {...p} />
+export const Whistle = (p: { className?: string }) => (
+  <Pixels rows={WHISTLE} {...p} />
 );
-export const Paddle = (p: { className?: string }) => (
-  <Pixels rows={PADDLE} {...p} />
+export const Jersey = (p: { className?: string }) => (
+  <Pixels rows={JERSEY} {...p} />
 );
