@@ -6,16 +6,15 @@ let
     pkgs.stdenv.cc
   ];
 
-  # The Rust server on last season, which has a field and results, with game starts
-  # allowed after tip-off and a cookie that works over plain http.
+  # The Rust server on the calendar's season, as in production (practice games cover
+  # last season), with a cookie that works over plain http. Set MMA_SEASON and
+  # MMA_IGNORE_CUTOFF=1 to host real games on a past season.
   backendApp = pkgs.writeShellScriptBin "run-backend" ''
     REPO_ROOT="''${FLAKE_ROOT:-$(${pkgs.git}/bin/git rev-parse --show-toplevel)}"
     cd "$REPO_ROOT/backend"
     export PATH=${rustPath}:$PATH
     mkdir -p "$REPO_ROOT/.dev"
     export STATE_DIR="''${STATE_DIR:-$REPO_ROOT/.dev}"
-    export MMA_SEASON="''${MMA_SEASON:-2026}"
-    export MMA_IGNORE_CUTOFF="''${MMA_IGNORE_CUTOFF:-1}"
     export MMA_INSECURE_COOKIE=1
     exec cargo run --release -p mma-server
   '';

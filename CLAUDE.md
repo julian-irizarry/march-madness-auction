@@ -42,7 +42,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 nix develop              # Enter dev shell
 nix run .#dev            # Start frontend + backend locally
 nix run .#frontend       # Start frontend only
-nix run .#backend        # Start the Rust server only (2026 season, state in .dev/)
+nix run .#backend        # Start the Rust server only (calendar season, state in .dev/)
 nix build .#image        # Build the Docker image
 nix fmt                  # Format all code (treefmt)
 nix flake check          # Formatting, TypeScript, build, Vitest, clippy and cargo test
