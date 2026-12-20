@@ -11,6 +11,7 @@ import {
   normalizeCode,
   type Snapshot,
 } from "./api/client";
+import { useArrowFocus } from "./arrowFocus";
 import type { SeasonInfo } from "./api/protocol";
 import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
@@ -175,6 +176,11 @@ const HomePage = () => {
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tuneTimer = useRef<number | undefined>(undefined);
   const lastScreen = useRef<Screen>("menu");
+  const screenRef = useRef<HTMLDivElement>(null);
+  // The menu and the Play cards steer themselves; every other screen moves focus by arrow.
+  useArrowFocus(() =>
+    screen === "menu" || screen === "play" ? null : screenRef.current,
+  );
 
   useEffect(() => {
     let live = true;
@@ -383,7 +389,7 @@ const HomePage = () => {
           onFlicker={sound.flicker}
         />
 
-        <div className="home-screen anim">
+        <div ref={screenRef} className="home-screen anim">
           {!tuning && (
             <>
               <div className="home-screen__head">
