@@ -1,0 +1,1016 @@
+{
+  "code": "CFPKYA",
+  "year": 2026,
+  "seq": 67,
+  "game": {
+    "settings": {
+      "budget": 100,
+      "bid_clock_ms": 8000,
+      "open_clock_ms": 15000,
+      "between_lots_ms": 3000,
+      "max_players": 16,
+      "scoring": "per_win"
+    },
+    "host": 0,
+    "players": {
+      "0": {
+        "name": "Priya",
+        "balance": 2,
+        "won": [
+          { "lot": 11, "price": 6, "at": 1773622800000 },
+          { "lot": 49, "price": 12, "at": 1773622920000 },
+          { "lot": 2, "price": 17, "at": 1773622980000 },
+          { "lot": 8, "price": 4, "at": 1773623180000 },
+          { "lot": 40, "price": 3, "at": 1773623260000 },
+          { "lot": 36, "price": 11, "at": 1773623280000 },
+          { "lot": 51, "price": 7, "at": 1773623300000 },
+          { "lot": 20, "price": 8, "at": 1773623340000 },
+          { "lot": 39, "price": 5, "at": 1773623520000 },
+          { "lot": 58, "price": 2, "at": 1773623600000 },
+          { "lot": 32, "price": 22, "at": 1773623680000 },
+          { "lot": 42, "price": 1, "at": 1773623900000 }
+        ]
+      },
+      "1": {
+        "name": "Dev",
+        "balance": 2,
+        "won": [
+          { "lot": 21, "price": 7, "at": 1773622860000 },
+          { "lot": 3, "price": 14, "at": 1773622900000 },
+          { "lot": 35, "price": 9, "at": 1773623080000 },
+          { "lot": 59, "price": 1, "at": 1773623360000 },
+          { "lot": 10, "price": 6, "at": 1773623440000 },
+          { "lot": 52, "price": 5, "at": 1773623500000 },
+          { "lot": 47, "price": 18, "at": 1773623580000 },
+          { "lot": 41, "price": 4, "at": 1773623660000 },
+          { "lot": 30, "price": 34, "at": 1773623860000 }
+        ]
+      },
+      "2": {
+        "name": "Tasha",
+        "balance": 2,
+        "won": [
+          { "lot": 53, "price": 6, "at": 1773622880000 },
+          { "lot": 5, "price": 7, "at": 1773623000000 },
+          { "lot": 25, "price": 5, "at": 1773623020000 },
+          { "lot": 37, "price": 7, "at": 1773623120000 },
+          { "lot": 50, "price": 9, "at": 1773623140000 },
+          { "lot": 26, "price": 6, "at": 1773623700000 },
+          { "lot": 0, "price": 38, "at": 1773623760000 },
+          { "lot": 38, "price": 3, "at": 1773623800000 },
+          { "lot": 6, "price": 6, "at": 1773623820000 },
+          { "lot": 4, "price": 11, "at": 1773623880000 }
+        ]
+      },
+      "3": {
+        "name": "Ryan",
+        "balance": 2,
+        "won": [
+          { "lot": 31, "price": 27, "at": 1773622840000 },
+          { "lot": 22, "price": 5, "at": 1773623040000 },
+          { "lot": 33, "price": 13, "at": 1773623060000 },
+          { "lot": 17, "price": 16, "at": 1773623100000 },
+          { "lot": 46, "price": 24, "at": 1773623200000 },
+          { "lot": 13, "price": 1, "at": 1773623400000 },
+          { "lot": 12, "price": 2, "at": 1773623460000 },
+          { "lot": 24, "price": 6, "at": 1773623640000 },
+          { "lot": 9, "price": 3, "at": 1773623720000 },
+          { "lot": 43, "price": 1, "at": 1773623840000 }
+        ]
+      },
+      "4": {
+        "name": "Sam",
+        "balance": 2,
+        "won": [
+          { "lot": 34, "price": 6, "at": 1773622940000 },
+          { "lot": 56, "price": 3, "at": 1773622960000 },
+          { "lot": 7, "price": 7, "at": 1773623160000 },
+          { "lot": 54, "price": 5, "at": 1773623240000 },
+          { "lot": 19, "price": 11, "at": 1773623320000 },
+          { "lot": 23, "price": 7, "at": 1773623380000 },
+          { "lot": 27, "price": 2, "at": 1773623540000 },
+          { "lot": 1, "price": 26, "at": 1773623560000 },
+          { "lot": 55, "price": 2, "at": 1773623620000 },
+          { "lot": 48, "price": 14, "at": 1773623780000 },
+          { "lot": 18, "price": 15, "at": 1773623920000 }
+        ]
+      },
+      "5": {
+        "name": "Eli",
+        "balance": 1,
+        "won": [
+          { "lot": 28, "price": 2, "at": 1773622820000 },
+          { "lot": 15, "price": 37, "at": 1773623220000 },
+          { "lot": 45, "price": 36, "at": 1773623420000 },
+          { "lot": 16, "price": 22, "at": 1773623480000 },
+          { "lot": 57, "price": 2, "at": 1773623740000 }
+        ]
+      }
+    },
+    "lots": [
+      { "id": 0, "slots": [0] },
+      { "id": 1, "slots": [14] },
+      { "id": 2, "slots": [10] },
+      { "id": 3, "slots": [6] },
+      { "id": 4, "slots": [4] },
+      { "id": 5, "slots": [8] },
+      { "id": 6, "slots": [12] },
+      { "id": 7, "slots": [2] },
+      { "id": 8, "slots": [3] },
+      { "id": 9, "slots": [13] },
+      { "id": 10, "slots": [9] },
+      { "id": 11, "slots": [5] },
+      { "id": 12, "slots": [7] },
+      { "id": 13, "slots": [11] },
+      { "id": 14, "slots": [15, 1] },
+      { "id": 15, "slots": [16] },
+      { "id": 16, "slots": [30] },
+      { "id": 17, "slots": [26] },
+      { "id": 18, "slots": [22] },
+      { "id": 19, "slots": [20] },
+      { "id": 20, "slots": [24] },
+      { "id": 21, "slots": [28] },
+      { "id": 22, "slots": [18] },
+      { "id": 23, "slots": [19] },
+      { "id": 24, "slots": [29] },
+      { "id": 25, "slots": [25] },
+      { "id": 26, "slots": [21] },
+      { "id": 27, "slots": [23] },
+      { "id": 28, "slots": [27] },
+      { "id": 29, "slots": [31, 17] },
+      { "id": 30, "slots": [32] },
+      { "id": 31, "slots": [46] },
+      { "id": 32, "slots": [42] },
+      { "id": 33, "slots": [38] },
+      { "id": 34, "slots": [36] },
+      { "id": 35, "slots": [40] },
+      { "id": 36, "slots": [44] },
+      { "id": 37, "slots": [34] },
+      { "id": 38, "slots": [35] },
+      { "id": 39, "slots": [45] },
+      { "id": 40, "slots": [41] },
+      { "id": 41, "slots": [37] },
+      { "id": 42, "slots": [39] },
+      { "id": 43, "slots": [43] },
+      { "id": 44, "slots": [47, 33] },
+      { "id": 45, "slots": [48] },
+      { "id": 46, "slots": [62] },
+      { "id": 47, "slots": [58] },
+      { "id": 48, "slots": [54] },
+      { "id": 49, "slots": [52] },
+      { "id": 50, "slots": [56] },
+      { "id": 51, "slots": [60] },
+      { "id": 52, "slots": [50] },
+      { "id": 53, "slots": [51] },
+      { "id": 54, "slots": [61] },
+      { "id": 55, "slots": [57] },
+      { "id": 56, "slots": [53] },
+      { "id": 57, "slots": [55] },
+      { "id": 58, "slots": [59] },
+      { "id": 59, "slots": [63, 49] }
+    ],
+    "cutoff": 1773784800000,
+    "practice": true,
+    "phase": { "phase": "drafted", "at": 1773623940000 },
+    "next_player": 6
+  },
+  "field": {
+    "slots": [
+      { "id": 0, "region": "East", "seed": 1, "teams": ["150"] },
+      { "id": 1, "region": "East", "seed": 16, "teams": ["2561"] },
+      { "id": 2, "region": "East", "seed": 8, "teams": ["194"] },
+      { "id": 3, "region": "East", "seed": 9, "teams": ["2628"] },
+      { "id": 4, "region": "East", "seed": 5, "teams": ["2599"] },
+      { "id": 5, "region": "East", "seed": 12, "teams": ["2460"] },
+      { "id": 6, "region": "East", "seed": 4, "teams": ["2305"] },
+      { "id": 7, "region": "East", "seed": 13, "teams": ["2856"] },
+      { "id": 8, "region": "East", "seed": 6, "teams": ["97"] },
+      { "id": 9, "region": "East", "seed": 11, "teams": ["58"] },
+      { "id": 10, "region": "East", "seed": 3, "teams": ["127"] },
+      { "id": 11, "region": "East", "seed": 14, "teams": ["2449"] },
+      { "id": 12, "region": "East", "seed": 7, "teams": ["26"] },
+      { "id": 13, "region": "East", "seed": 10, "teams": ["2116"] },
+      { "id": 14, "region": "East", "seed": 2, "teams": ["41"] },
+      { "id": 15, "region": "East", "seed": 15, "teams": ["231"] },
+      { "id": 16, "region": "Midwest", "seed": 1, "teams": ["130"] },
+      { "id": 17, "region": "Midwest", "seed": 16, "teams": ["47", "2378"] },
+      { "id": 18, "region": "Midwest", "seed": 8, "teams": ["61"] },
+      { "id": 19, "region": "Midwest", "seed": 9, "teams": ["139"] },
+      { "id": 20, "region": "Midwest", "seed": 5, "teams": ["2641"] },
+      { "id": 21, "region": "Midwest", "seed": 12, "teams": ["2006"] },
+      { "id": 22, "region": "Midwest", "seed": 4, "teams": ["333"] },
+      { "id": 23, "region": "Midwest", "seed": 13, "teams": ["2275"] },
+      { "id": 24, "region": "Midwest", "seed": 6, "teams": ["2633"] },
+      { "id": 25, "region": "Midwest", "seed": 11, "teams": ["2567", "193"] },
+      { "id": 26, "region": "Midwest", "seed": 3, "teams": ["258"] },
+      { "id": 27, "region": "Midwest", "seed": 14, "teams": ["2750"] },
+      { "id": 28, "region": "Midwest", "seed": 7, "teams": ["96"] },
+      { "id": 29, "region": "Midwest", "seed": 10, "teams": ["2541"] },
+      { "id": 30, "region": "Midwest", "seed": 2, "teams": ["66"] },
+      { "id": 31, "region": "Midwest", "seed": 15, "teams": ["2634"] },
+      { "id": 32, "region": "South", "seed": 1, "teams": ["57"] },
+      { "id": 33, "region": "South", "seed": 16, "teams": ["2329", "2504"] },
+      { "id": 34, "region": "South", "seed": 8, "teams": ["228"] },
+      { "id": 35, "region": "South", "seed": 9, "teams": ["2294"] },
+      { "id": 36, "region": "South", "seed": 5, "teams": ["238"] },
+      { "id": 37, "region": "South", "seed": 12, "teams": ["2377"] },
+      { "id": 38, "region": "South", "seed": 4, "teams": ["158"] },
+      { "id": 39, "region": "South", "seed": 13, "teams": ["2653"] },
+      { "id": 40, "region": "South", "seed": 6, "teams": ["153"] },
+      { "id": 41, "region": "South", "seed": 11, "teams": ["2670"] },
+      { "id": 42, "region": "South", "seed": 3, "teams": ["356"] },
+      { "id": 43, "region": "South", "seed": 14, "teams": ["219"] },
+      { "id": 44, "region": "South", "seed": 7, "teams": ["2608"] },
+      { "id": 45, "region": "South", "seed": 10, "teams": ["245"] },
+      { "id": 46, "region": "South", "seed": 2, "teams": ["248"] },
+      { "id": 47, "region": "South", "seed": 15, "teams": ["70"] },
+      { "id": 48, "region": "West", "seed": 1, "teams": ["12"] },
+      { "id": 49, "region": "West", "seed": 16, "teams": ["112358"] },
+      { "id": 50, "region": "West", "seed": 8, "teams": ["222"] },
+      { "id": 51, "region": "West", "seed": 9, "teams": ["328"] },
+      { "id": 52, "region": "West", "seed": 5, "teams": ["275"] },
+      { "id": 53, "region": "West", "seed": 12, "teams": ["2272"] },
+      { "id": 54, "region": "West", "seed": 4, "teams": ["8"] },
+      { "id": 55, "region": "West", "seed": 13, "teams": ["62"] },
+      { "id": 56, "region": "West", "seed": 6, "teams": ["252"] },
+      { "id": 57, "region": "West", "seed": 11, "teams": ["152", "251"] },
+      { "id": 58, "region": "West", "seed": 3, "teams": ["2250"] },
+      { "id": 59, "region": "West", "seed": 14, "teams": ["338"] },
+      { "id": 60, "region": "West", "seed": 7, "teams": ["2390"] },
+      { "id": 61, "region": "West", "seed": 10, "teams": ["142"] },
+      { "id": 62, "region": "West", "seed": 2, "teams": ["2509"] },
+      { "id": 63, "region": "West", "seed": 15, "teams": ["2511"] }
+    ]
+  },
+  "you": 0,
+  "standings": [
+    {
+      "player": 0,
+      "name": "Priya",
+      "points": 10,
+      "spent": 98,
+      "lots": 12,
+      "alive": 3
+    },
+    {
+      "player": 1,
+      "name": "Dev",
+      "points": 4,
+      "spent": 98,
+      "lots": 9,
+      "alive": 0
+    },
+    {
+      "player": 2,
+      "name": "Tasha",
+      "points": 10,
+      "spent": 98,
+      "lots": 10,
+      "alive": 3
+    },
+    {
+      "player": 3,
+      "name": "Ryan",
+      "points": 8,
+      "spent": 98,
+      "lots": 10,
+      "alive": 2
+    },
+    {
+      "player": 4,
+      "name": "Sam",
+      "points": 12,
+      "spent": 98,
+      "lots": 11,
+      "alive": 3
+    },
+    {
+      "player": 5,
+      "name": "Eli",
+      "points": 6,
+      "spent": 99,
+      "lots": 5,
+      "alive": 3
+    }
+  ],
+  "last": null,
+  "now": 1774580700000,
+  "matches": [
+    {
+      "id": "401856434",
+      "round": "play_in",
+      "region": "West",
+      "starts_at": 1773797340000,
+      "sides": [
+        { "team": "152", "name": "NC State", "seed": 11, "score": 66 },
+        { "team": "251", "name": "Texas", "seed": 11, "score": 68 }
+      ],
+      "status": { "state": "final", "winner": "251" }
+    },
+    {
+      "id": "401856435",
+      "round": "play_in",
+      "region": "Midwest",
+      "starts_at": 1773787200000,
+      "sides": [
+        { "team": "47", "name": "Howard", "seed": 16, "score": 86 },
+        { "team": "2378", "name": "UMBC", "seed": 16, "score": 83 }
+      ],
+      "status": { "state": "final", "winner": "47" }
+    },
+    {
+      "id": "401856436",
+      "round": "play_in",
+      "region": "Midwest",
+      "starts_at": 1773882900000,
+      "sides": [
+        { "team": "2567", "name": "SMU", "seed": 11, "score": 79 },
+        { "team": "193", "name": "Miami OH", "seed": 11, "score": 89 }
+      ],
+      "status": { "state": "final", "winner": "193" }
+    },
+    {
+      "id": "401856437",
+      "round": "play_in",
+      "region": "South",
+      "starts_at": 1773873600000,
+      "sides": [
+        { "team": "2329", "name": "Lehigh", "seed": 16, "score": 55 },
+        { "team": "2504", "name": "Prairie View", "seed": 16, "score": 67 }
+      ],
+      "status": { "state": "final", "winner": "2504" }
+    },
+    {
+      "id": "401856478",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1773946800000,
+      "sides": [
+        { "team": "150", "name": "Duke", "seed": 1, "score": 71 },
+        { "team": "2561", "name": "Siena", "seed": 16, "score": 65 }
+      ],
+      "status": { "state": "final", "winner": "150" }
+    },
+    {
+      "id": "401856486",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1773963000000,
+      "sides": [
+        { "team": "130", "name": "Michigan", "seed": 1, "score": 101 },
+        { "team": "47", "name": "Howard", "seed": 16, "score": 80 }
+      ],
+      "status": { "state": "final", "winner": "130" }
+    },
+    {
+      "id": "401856493",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773972900000,
+      "sides": [
+        { "team": "248", "name": "Houston", "seed": 2, "score": 78 },
+        { "team": "70", "name": "Idaho", "seed": 15, "score": 47 }
+      ],
+      "status": { "state": "final", "winner": "248" }
+    },
+    {
+      "id": "401856483",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1773952020000,
+      "sides": [
+        { "team": "127", "name": "Michigan St", "seed": 3, "score": 92 },
+        { "team": "2449", "name": "N Dakota St", "seed": 14, "score": 67 }
+      ],
+      "status": { "state": "final", "winner": "127" }
+    },
+    {
+      "id": "401856491",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773971700000,
+      "sides": [
+        { "team": "356", "name": "Illinois", "seed": 3, "score": 105 },
+        { "team": "219", "name": "Penn", "seed": 14, "score": 70 }
+      ],
+      "status": { "state": "final", "winner": "356" }
+    },
+    {
+      "id": "401856485",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1773973440000,
+      "sides": [
+        { "team": "2250", "name": "Gonzaga", "seed": 3, "score": 73 },
+        { "team": "338", "name": "Kennesaw St", "seed": 14, "score": 64 }
+      ],
+      "status": { "state": "final", "winner": "2250" }
+    },
+    {
+      "id": "401856489",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773938400000,
+      "sides": [
+        { "team": "158", "name": "Nebraska", "seed": 4, "score": 76 },
+        { "team": "2653", "name": "Troy", "seed": 13, "score": 47 }
+      ],
+      "status": { "state": "final", "winner": "158" }
+    },
+    {
+      "id": "401856481",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1773952020000,
+      "sides": [
+        { "team": "8", "name": "Arkansas", "seed": 4, "score": 97 },
+        { "team": "62", "name": "Hawai'i", "seed": 13, "score": 78 }
+      ],
+      "status": { "state": "final", "winner": "8" }
+    },
+    {
+      "id": "401856480",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1773942600000,
+      "sides": [
+        { "team": "275", "name": "Wisconsin", "seed": 5, "score": 82 },
+        { "team": "2272", "name": "High Point", "seed": 12, "score": 83 }
+      ],
+      "status": { "state": "final", "winner": "2272" }
+    },
+    {
+      "id": "401856488",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773947700000,
+      "sides": [
+        { "team": "238", "name": "Vanderbilt", "seed": 5, "score": 78 },
+        { "team": "2377", "name": "McNeese", "seed": 12, "score": 68 }
+      ],
+      "status": { "state": "final", "winner": "238" }
+    },
+    {
+      "id": "401856482",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1773941400000,
+      "sides": [
+        { "team": "97", "name": "Louisville", "seed": 6, "score": 83 },
+        { "team": "58", "name": "South Florida", "seed": 11, "score": 79 }
+      ],
+      "status": { "state": "final", "winner": "97" }
+    },
+    {
+      "id": "401856490",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773960600000,
+      "sides": [
+        { "team": "153", "name": "North Carolina", "seed": 6, "score": 78 },
+        { "team": "2670", "name": "VCU", "seed": 11, "score": 82 }
+      ],
+      "status": { "state": "final", "winner": "2670" }
+    },
+    {
+      "id": "401856484",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1773963300000,
+      "sides": [
+        { "team": "252", "name": "BYU", "seed": 6, "score": 71 },
+        { "team": "251", "name": "Texas", "seed": 11, "score": 79 }
+      ],
+      "status": { "state": "final", "winner": "251" }
+    },
+    {
+      "id": "401856492",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1773963300000,
+      "sides": [
+        { "team": "2608", "name": "Saint Mary's", "seed": 7, "score": 50 },
+        { "team": "245", "name": "Texas A&M", "seed": 10, "score": 63 }
+      ],
+      "status": { "state": "final", "winner": "245" }
+    },
+    {
+      "id": "401856479",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1773936900000,
+      "sides": [
+        { "team": "194", "name": "Ohio State", "seed": 8, "score": 64 },
+        { "team": "2628", "name": "TCU", "seed": 9, "score": 66 }
+      ],
+      "status": { "state": "final", "winner": "2628" }
+    },
+    {
+      "id": "401856487",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1773972600000,
+      "sides": [
+        { "team": "61", "name": "Georgia", "seed": 8, "score": 77 },
+        { "team": "139", "name": "Saint Louis", "seed": 9, "score": 102 }
+      ],
+      "status": { "state": "final", "winner": "139" }
+    },
+    {
+      "id": "401856529",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1774028100000,
+      "sides": [
+        { "team": "12", "name": "Arizona", "seed": 1, "score": 92 },
+        { "team": "112358", "name": "Long Island", "seed": 16, "score": 58 }
+      ],
+      "status": { "state": "final", "winner": "12" }
+    },
+    {
+      "id": "401856523",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1774056300000,
+      "sides": [
+        { "team": "57", "name": "Florida", "seed": 1, "score": 114 },
+        { "team": "2504", "name": "Prairie View", "seed": 16, "score": 55 }
+      ],
+      "status": { "state": "final", "winner": "57" }
+    },
+    {
+      "id": "401856524",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774033620000,
+      "sides": [
+        { "team": "66", "name": "Iowa State", "seed": 2, "score": 108 },
+        { "team": "2634", "name": "Tennessee St", "seed": 15, "score": 74 }
+      ],
+      "status": { "state": "final", "winner": "66" }
+    },
+    {
+      "id": "401856519",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1774049700000,
+      "sides": [
+        { "team": "2509", "name": "Purdue", "seed": 2, "score": 104 },
+        { "team": "2511", "name": "Queens", "seed": 15, "score": 71 }
+      ],
+      "status": { "state": "final", "winner": "2509" }
+    },
+    {
+      "id": "401856497",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1774060260000,
+      "sides": [
+        { "team": "41", "name": "UConn", "seed": 2, "score": 82 },
+        { "team": "231", "name": "Furman", "seed": 15, "score": 71 }
+      ],
+      "status": { "state": "final", "winner": "41" }
+    },
+    {
+      "id": "401856526",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774029000000,
+      "sides": [
+        { "team": "258", "name": "Virginia", "seed": 3, "score": 82 },
+        { "team": "2750", "name": "Wright St", "seed": 14, "score": 73 }
+      ],
+      "status": { "state": "final", "winner": "258" }
+    },
+    {
+      "id": "401856521",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774034100000,
+      "sides": [
+        { "team": "333", "name": "Alabama", "seed": 4, "score": 90 },
+        { "team": "2275", "name": "Hofstra", "seed": 13, "score": 70 }
+      ],
+      "status": { "state": "final", "winner": "333" }
+    },
+    {
+      "id": "401856495",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1774058820000,
+      "sides": [
+        { "team": "2305", "name": "Kansas", "seed": 4, "score": 68 },
+        { "team": "2856", "name": "CA Baptist", "seed": 13, "score": 60 }
+      ],
+      "status": { "state": "final", "winner": "2305" }
+    },
+    {
+      "id": "401856520",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774024800000,
+      "sides": [
+        { "team": "2641", "name": "Texas Tech", "seed": 5, "score": 91 },
+        { "team": "2006", "name": "Akron", "seed": 12, "score": 71 }
+      ],
+      "status": { "state": "final", "winner": "2641" }
+    },
+    {
+      "id": "401856494",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1774049100000,
+      "sides": [
+        { "team": "2599", "name": "St John's", "seed": 5, "score": 79 },
+        { "team": "2460", "name": "Northern Iowa", "seed": 12, "score": 53 }
+      ],
+      "status": { "state": "final", "winner": "2599" }
+    },
+    {
+      "id": "401856527",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774038300000,
+      "sides": [
+        { "team": "2633", "name": "Tennessee", "seed": 6, "score": 78 },
+        { "team": "193", "name": "Miami OH", "seed": 11, "score": 56 }
+      ],
+      "status": { "state": "final", "winner": "2633" }
+    },
+    {
+      "id": "401856525",
+      "round": "round_of64",
+      "region": "Midwest",
+      "starts_at": 1774023300000,
+      "sides": [
+        { "team": "96", "name": "Kentucky", "seed": 7, "score": 89 },
+        { "team": "2541", "name": "Santa Clara", "seed": 10, "score": 84 }
+      ],
+      "status": { "state": "final", "winner": "96" }
+    },
+    {
+      "id": "401856496",
+      "round": "round_of64",
+      "region": "East",
+      "starts_at": 1774049460000,
+      "sides": [
+        { "team": "26", "name": "UCLA", "seed": 7, "score": 75 },
+        { "team": "2116", "name": "UCF", "seed": 10, "score": 71 }
+      ],
+      "status": { "state": "final", "winner": "26" }
+    },
+    {
+      "id": "401856518",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1774058820000,
+      "sides": [
+        { "team": "2390", "name": "Miami", "seed": 7, "score": 80 },
+        { "team": "142", "name": "Missouri", "seed": 10, "score": 66 }
+      ],
+      "status": { "state": "final", "winner": "2390" }
+    },
+    {
+      "id": "401856528",
+      "round": "round_of64",
+      "region": "West",
+      "starts_at": 1774037400000,
+      "sides": [
+        { "team": "222", "name": "Villanova", "seed": 8, "score": 76 },
+        { "team": "328", "name": "Utah State", "seed": 9, "score": 86 }
+      ],
+      "status": { "state": "final", "winner": "328" }
+    },
+    {
+      "id": "401856522",
+      "round": "round_of64",
+      "region": "South",
+      "starts_at": 1774047000000,
+      "sides": [
+        { "team": "228", "name": "Clemson", "seed": 8, "score": 61 },
+        { "team": "2294", "name": "Iowa", "seed": 9, "score": 67 }
+      ],
+      "status": { "state": "final", "winner": "2294" }
+    },
+    {
+      "id": "401856532",
+      "round": "round_of32",
+      "region": "Midwest",
+      "starts_at": 1774109400000,
+      "sides": [
+        { "team": "130", "name": "Michigan", "seed": 1, "score": 95 },
+        { "team": "139", "name": "Saint Louis", "seed": 9, "score": 72 }
+      ],
+      "status": { "state": "final", "winner": "130" }
+    },
+    {
+      "id": "401856530",
+      "round": "round_of32",
+      "region": "East",
+      "starts_at": 1774128300000,
+      "sides": [
+        { "team": "150", "name": "Duke", "seed": 1, "score": 81 },
+        { "team": "2628", "name": "TCU", "seed": 9, "score": 58 }
+      ],
+      "status": { "state": "final", "winner": "150" }
+    },
+    {
+      "id": "401856535",
+      "round": "round_of32",
+      "region": "South",
+      "starts_at": 1774131000000,
+      "sides": [
+        { "team": "248", "name": "Houston", "seed": 2, "score": 88 },
+        { "team": "245", "name": "Texas A&M", "seed": 10, "score": 57 }
+      ],
+      "status": { "state": "final", "winner": "248" }
+    },
+    {
+      "id": "401856531",
+      "round": "round_of32",
+      "region": "East",
+      "starts_at": 1774118700000,
+      "sides": [
+        { "team": "127", "name": "Michigan St", "seed": 3, "score": 77 },
+        { "team": "97", "name": "Louisville", "seed": 6, "score": 69 }
+      ],
+      "status": { "state": "final", "winner": "127" }
+    },
+    {
+      "id": "401856537",
+      "round": "round_of32",
+      "region": "West",
+      "starts_at": 1774134600000,
+      "sides": [
+        { "team": "2250", "name": "Gonzaga", "seed": 3, "score": 68 },
+        { "team": "251", "name": "Texas", "seed": 11, "score": 74 }
+      ],
+      "status": { "state": "final", "winner": "251" }
+    },
+    {
+      "id": "401856533",
+      "round": "round_of32",
+      "region": "South",
+      "starts_at": 1774138500000,
+      "sides": [
+        { "team": "356", "name": "Illinois", "seed": 3, "score": 76 },
+        { "team": "2670", "name": "VCU", "seed": 11, "score": 55 }
+      ],
+      "status": { "state": "final", "winner": "356" }
+    },
+    {
+      "id": "401856534",
+      "round": "round_of32",
+      "region": "South",
+      "starts_at": 1774141320000,
+      "sides": [
+        { "team": "158", "name": "Nebraska", "seed": 4, "score": 74 },
+        { "team": "238", "name": "Vanderbilt", "seed": 5, "score": 72 }
+      ],
+      "status": { "state": "final", "winner": "158" }
+    },
+    {
+      "id": "401856536",
+      "round": "round_of32",
+      "region": "West",
+      "starts_at": 1774143900000,
+      "sides": [
+        { "team": "8", "name": "Arkansas", "seed": 4, "score": 94 },
+        { "team": "2272", "name": "High Point", "seed": 12, "score": 88 }
+      ],
+      "status": { "state": "final", "winner": "8" }
+    },
+    {
+      "id": "401856563",
+      "round": "round_of32",
+      "region": "South",
+      "starts_at": 1774221000000,
+      "sides": [
+        { "team": "57", "name": "Florida", "seed": 1, "score": 72 },
+        { "team": "2294", "name": "Iowa", "seed": 9, "score": 73 }
+      ],
+      "status": { "state": "final", "winner": "2294" }
+    },
+    {
+      "id": "401856565",
+      "round": "round_of32",
+      "region": "West",
+      "starts_at": 1774224660000,
+      "sides": [
+        { "team": "12", "name": "Arizona", "seed": 1, "score": 78 },
+        { "team": "328", "name": "Utah State", "seed": 9, "score": 66 }
+      ],
+      "status": { "state": "final", "winner": "12" }
+    },
+    {
+      "id": "401856564",
+      "round": "round_of32",
+      "region": "West",
+      "starts_at": 1774195800000,
+      "sides": [
+        { "team": "2509", "name": "Purdue", "seed": 2, "score": 79 },
+        { "team": "2390", "name": "Miami", "seed": 7, "score": 69 }
+      ],
+      "status": { "state": "final", "winner": "2509" }
+    },
+    {
+      "id": "401856561",
+      "round": "round_of32",
+      "region": "Midwest",
+      "starts_at": 1774205100000,
+      "sides": [
+        { "team": "66", "name": "Iowa State", "seed": 2, "score": 82 },
+        { "team": "96", "name": "Kentucky", "seed": 7, "score": 63 }
+      ],
+      "status": { "state": "final", "winner": "66" }
+    },
+    {
+      "id": "401856559",
+      "round": "round_of32",
+      "region": "East",
+      "starts_at": 1774228200000,
+      "sides": [
+        { "team": "41", "name": "UConn", "seed": 2, "score": 73 },
+        { "team": "26", "name": "UCLA", "seed": 7, "score": 57 }
+      ],
+      "status": { "state": "final", "winner": "41" }
+    },
+    {
+      "id": "401856562",
+      "round": "round_of32",
+      "region": "Midwest",
+      "starts_at": 1774217400000,
+      "sides": [
+        { "team": "258", "name": "Virginia", "seed": 3, "score": 72 },
+        { "team": "2633", "name": "Tennessee", "seed": 6, "score": 79 }
+      ],
+      "status": { "state": "final", "winner": "2633" }
+    },
+    {
+      "id": "401856558",
+      "round": "round_of32",
+      "region": "East",
+      "starts_at": 1774214100000,
+      "sides": [
+        { "team": "2305", "name": "Kansas", "seed": 4, "score": 65 },
+        { "team": "2599", "name": "St John's", "seed": 5, "score": 67 }
+      ],
+      "status": { "state": "final", "winner": "2599" }
+    },
+    {
+      "id": "401856560",
+      "round": "round_of32",
+      "region": "Midwest",
+      "starts_at": 1774231680000,
+      "sides": [
+        { "team": "333", "name": "Alabama", "seed": 4, "score": 90 },
+        { "team": "2641", "name": "Texas Tech", "seed": 5, "score": 65 }
+      ],
+      "status": { "state": "final", "winner": "333" }
+    },
+    {
+      "id": "401856569",
+      "round": "sweet16",
+      "region": "West",
+      "starts_at": 1774577160000,
+      "sides": [
+        { "team": "12", "name": "Arizona", "seed": 1, "score": 71 },
+        { "team": "8", "name": "Arkansas", "seed": 4, "score": 60 }
+      ],
+      "status": { "state": "live", "period": 2, "clock": "11:40" }
+    },
+    {
+      "id": "401856568",
+      "round": "sweet16",
+      "region": "West",
+      "starts_at": 1774566600000,
+      "sides": [
+        { "team": "2509", "name": "Purdue", "seed": 2, "score": 79 },
+        { "team": "251", "name": "Texas", "seed": 11, "score": 77 }
+      ],
+      "status": { "state": "final", "winner": "2509" }
+    },
+    {
+      "id": "401856566",
+      "round": "sweet16",
+      "region": "South",
+      "starts_at": 1774577100000,
+      "sides": [
+        { "team": "248", "name": "Houston", "seed": 2, "score": 41 },
+        { "team": "356", "name": "Illinois", "seed": 3, "score": 48 }
+      ],
+      "status": { "state": "live", "period": 2, "clock": "8:12" }
+    },
+    {
+      "id": "401856567",
+      "round": "sweet16",
+      "region": "South",
+      "starts_at": 1774567800000,
+      "sides": [
+        { "team": "158", "name": "Nebraska", "seed": 4, "score": 71 },
+        { "team": "2294", "name": "Iowa", "seed": 9, "score": 77 }
+      ],
+      "status": { "state": "final", "winner": "2294" }
+    },
+    {
+      "id": "401856570",
+      "round": "sweet16",
+      "region": "East",
+      "starts_at": 1774653000000,
+      "sides": [
+        { "team": "150", "name": "Duke", "seed": 1, "score": null },
+        { "team": "2599", "name": "St John's", "seed": 5, "score": null }
+      ],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856572",
+      "round": "sweet16",
+      "region": "Midwest",
+      "starts_at": 1774654500000,
+      "sides": [
+        { "team": "130", "name": "Michigan", "seed": 1, "score": null },
+        { "team": "333", "name": "Alabama", "seed": 4, "score": null }
+      ],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856571",
+      "round": "sweet16",
+      "region": "East",
+      "starts_at": 1774662900000,
+      "sides": [
+        { "team": "41", "name": "UConn", "seed": 2, "score": null },
+        { "team": "127", "name": "Michigan St", "seed": 3, "score": null }
+      ],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856573",
+      "round": "sweet16",
+      "region": "Midwest",
+      "starts_at": 1774665300000,
+      "sides": [
+        { "team": "66", "name": "Iowa State", "seed": 2, "score": null },
+        { "team": "2633", "name": "Tennessee", "seed": 6, "score": null }
+      ],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856575",
+      "round": "elite8",
+      "region": "West",
+      "starts_at": 1774745940000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856574",
+      "round": "elite8",
+      "region": "South",
+      "starts_at": 1774735740000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856576",
+      "round": "elite8",
+      "region": "Midwest",
+      "starts_at": 1774808100000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856577",
+      "round": "elite8",
+      "region": "East",
+      "starts_at": 1774818300000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856599",
+      "round": "final_four",
+      "region": null,
+      "starts_at": 1775351940000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856598",
+      "round": "final_four",
+      "region": null,
+      "starts_at": 1775340540000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    },
+    {
+      "id": "401856600",
+      "round": "title",
+      "region": null,
+      "starts_at": 1775523000000,
+      "sides": [],
+      "status": { "state": "scheduled" }
+    }
+  ]
+}

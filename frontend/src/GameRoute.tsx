@@ -6,7 +6,7 @@ import { rememberGame } from "./game/recent";
 import { useGame } from "./game/useGame";
 import GamePage from "./GamePage";
 import LobbyPage from "./LobbyPage";
-import ViewPage from "./ViewPage";
+import StandingsPage from "./StandingsPage";
 import "./css/Fonts.css";
 import "./css/BloodbathPages.css";
 
@@ -80,7 +80,7 @@ function GameScreen({ code }: { code: string }) {
       return (
         <>
           {banner}
-          <ViewPage game={game} state={state} />
+          <StandingsPage state={state} matches={game.matches} now={game.now} />
         </>
       );
   }
@@ -90,7 +90,7 @@ function Message({ text, plain }: { text: string; plain?: boolean }) {
   return (
     <div className="bloodbath-page">
       <div className="bloodbath-page__inner">
-        <div className="view-page__empty">
+        <div className="game-route__message">
           <p>{text}</p>
           {plain ? null : <Link to="/">Back to the start</Link>}
         </div>
