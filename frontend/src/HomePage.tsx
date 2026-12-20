@@ -16,6 +16,7 @@ import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
 import { SceneCanvas } from "./home/SceneCanvas";
 import { useReducedMotion, useSound, useStage } from "./home/hooks";
+import { Gavel, Paddle } from "./home/icons";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
@@ -27,10 +28,22 @@ const MENU: { id: "play" | "saves" | "how"; label: string }[] = [
   { id: "how", label: "HOW TO PLAY" },
 ];
 
-const CARDS: { id: "host" | "join"; title: string; line: string }[] = [
-  { id: "host", title: "HOST A LOBBY", line: "START ONE. SHARE THE CODE." },
-  { id: "join", title: "JOIN A LOBBY", line: "GOT A CODE? TAKE A SEAT." },
-];
+const CARDS = [
+  {
+    id: "host",
+    verb: "HOST",
+    tag: "P1",
+    line: "RUN THE AUCTION. SHARE THE CODE.",
+    Icon: Gavel,
+  },
+  {
+    id: "join",
+    verb: "JOIN",
+    tag: "P2+",
+    line: "GOT A CODE? GRAB A PADDLE.",
+    Icon: Paddle,
+  },
+] as const;
 
 const CHANNEL: Record<Screen, string> = {
   menu: "CH 01",
@@ -56,9 +69,6 @@ const RULES = [
   "THE HIGH BID WHEN THE CLOCK DIES TAKES THE TEAM",
   "EVERY WIN YOUR TEAMS GET IS A POINT",
 ];
-
-// The server's default purse (Settings::default in backend/core).
-const BUDGET = 100;
 
 type Tape = {
   code: string;
@@ -333,6 +343,11 @@ const HomePage = () => {
           reason: season.field ? "tournament_started" : "no_field",
         })
       : null;
+  const note = !season
+    ? ""
+    : season.field
+      ? (closed ?? `${season.year} BRACKET · ${status.line}`)
+      : `${status.line}. GAMES OPEN ON SELECTION SUNDAY.`;
   const shownCode = normalizeCode(code);
 
   const back = (
@@ -417,22 +432,28 @@ const HomePage = () => {
                         }}
                         type="button"
                         className={`home-card${card === i ? " is-on" : ""}`}
+                        aria-label={`${c.verb} a lobby`}
                         onMouseEnter={() => setCard(i)}
                         onFocus={() => setCard(i)}
                         onClick={() => go(c.id)}
                       >
-                        <span className="home-card__title">{c.title}</span>
+                        <span className="home-card__tag">{c.tag}</span>
+                        <c.Icon className="home-card__icon anim" />
+                        <span className="home-card__verb">{c.verb}</span>
+                        <span className="home-card__kicker">A LOBBY</span>
                         <span className="home-card__line">{c.line}</span>
                       </button>
                     ))}
                   </nav>
-                  <p className="home-note">
-                    {closed && season?.practice != null
-                      ? `NO ${season.year} BRACKET YET. HOSTS CAN PRACTICE ON ${season.practice}.`
-                      : (closed ??
-                        `${season?.year ?? ""} BRACKET · $${BUDGET} EACH`.trim())}
-                  </p>
-                  <div className="home-actions">{back}</div>
+                  {season?.practice != null && (
+                    <p className="home-note">
+                      HOSTS CAN ALSO PRACTICE ON THE {season.practice} BRACKET.
+                    </p>
+                  )}
+                  <div className="home-actions home-actions--foot">
+                    {back}
+                    <p className="home-screen__foot home-glow">{status.line}</p>
+                  </div>
                 </>
               )}
 
@@ -461,10 +482,7 @@ const HomePage = () => {
                       NOTHING. EVERY RESULT IS ALREADY IN.
                     </p>
                   ) : (
-                    <p className="home-note">
-                      {closed ??
-                        `${season?.year ?? ""} BRACKET · $${BUDGET} EACH`.trim()}
-                    </p>
+                    <p className="home-note">{note}</p>
                   )}
                   {!confirm && season?.practice != null && (
                     <button

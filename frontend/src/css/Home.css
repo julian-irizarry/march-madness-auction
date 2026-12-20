@@ -222,22 +222,30 @@
 }
 
 .home-cards {
-  margin-top: 18px;
+  margin-top: 12px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 18px;
 }
 
 .home-card {
-  height: 200px;
-  padding: 18px;
+  position: relative;
+  height: 252px;
+  padding: 16px 14px 14px;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  border: 3px solid #5a4a42;
-  background: rgba(20, 6, 6, 0.55);
-  color: #8f7f76;
-  text-align: left;
+  align-items: center;
+  border: 3px solid #4a3a34;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(#24100d, #110404);
+  box-shadow: inset 0 0 0 3px #140606;
+  color: #6f6058;
+  text-align: center;
 }
 
 .home-card:focus-visible {
@@ -247,23 +255,73 @@
 .home-card.is-on {
   border-color: #efe6dc;
   color: #efe6dc;
+  box-shadow:
+    inset 0 0 0 3px #140606,
+    inset 0 0 36px rgba(224, 36, 31, 0.28),
+    0 0 18px rgba(239, 230, 220, 0.18);
+}
+
+.home-card__tag {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  font-family: "Silkscreen", monospace;
+  font-size: 16px;
+  line-height: 16px;
+  color: #8f7f76;
+}
+
+.home-card.is-on .home-card__tag {
+  color: #e0241f;
+}
+
+.home-card__icon {
+  width: 80px;
+  height: 80px;
+  flex: none;
+  filter: grayscale(0.8) brightness(0.45);
+}
+
+.home-card.is-on .home-card__icon {
+  filter: drop-shadow(0 0 8px rgba(224, 36, 31, 0.55));
+  animation: home-bob 0.9s steps(1) infinite;
+}
+
+.home-card__verb {
+  margin-top: 12px;
+  font-size: 56px;
+  line-height: 44px;
+  letter-spacing: 6px;
+}
+
+.home-card.is-on .home-card__verb {
   text-shadow:
     -3px 0 0 #9a2620,
     0 0 10px rgba(239, 230, 220, 0.5);
 }
 
-.home-card__title {
-  font-size: 40px;
-  line-height: 38px;
-  letter-spacing: 3px;
+.home-card__kicker {
+  font-size: 24px;
+  line-height: 24px;
+  letter-spacing: 6px;
 }
 
 .home-card__line {
+  margin-top: auto;
   font-family: "Silkscreen", monospace;
-  font-size: 18px;
-  line-height: 24px;
+  font-size: 15px;
+  line-height: 20px;
+  color: #8f7f76;
+}
+
+.home-card.is-on .home-card__line {
   color: #c9b0a4;
-  text-shadow: none;
+}
+
+@keyframes home-bob {
+  50% {
+    transform: translateY(-3px);
+  }
 }
 
 .home-lookup {
@@ -317,6 +375,15 @@
   display: flex;
   gap: 12px;
   flex: none;
+}
+
+.home-actions--foot {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-actions--foot .home-screen__foot {
+  margin: 0;
 }
 
 .home-btn {

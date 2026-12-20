@@ -110,7 +110,7 @@ describe("HomePage", () => {
     ).toBeInTheDocument();
     await pick(/host a lobby/i);
     expect(
-      await screen.findByText(/bracket isn't out yet/i),
+      await screen.findByText(/in 85 days. games open on selection sunday/i),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /start the auction/i }),
