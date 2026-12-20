@@ -18,9 +18,7 @@
   z-index: 1300;
   pointer-events: none;
   --bid-panel-shell-rgb: 255, 86, 38;
-  --bid-panel-team-accent: #49a7ff;
-  --bid-panel-team-accent-rgb: 73, 167, 255;
-  --bid-panel-team-accent-highlight: #b2dbff;
+  --bid-panel-team-accent-rgb: 255, 236, 221;
 }
 
 .bid-panel {
@@ -334,8 +332,8 @@
   border: 1px solid rgba(255, 211, 181, 0.14);
   background: linear-gradient(
     180deg,
-    rgba(7, 10, 15, 0.98),
-    rgba(2, 4, 7, 0.98)
+    rgba(10, 10, 10, 0.98),
+    rgba(4, 4, 4, 0.98)
   );
   clip-path: polygon(10% 0, 100% 0, 100% 76%, 92% 100%, 0 100%, 0 22%);
   box-shadow:

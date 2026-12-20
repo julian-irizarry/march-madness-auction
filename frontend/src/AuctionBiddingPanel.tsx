@@ -42,27 +42,6 @@ function hexToRgbString(hex: string) {
   return `${red}, ${green}, ${blue}`;
 }
 
-function brightenHex(hex: string, amount: number) {
-  const normalized = hex.replace("#", "");
-  const safeHex =
-    normalized.length === 3
-      ? normalized
-          .split("")
-          .map((char) => `${char}${char}`)
-          .join("")
-      : normalized;
-  const value = parseInt(safeHex, 16);
-  const brightenChannel = (shift: number) => {
-    const base = (value >> shift) & 255;
-    return Math.min(255, Math.round(base + (255 - base) * amount));
-  };
-
-  const red = brightenChannel(16);
-  const green = brightenChannel(8);
-  const blue = brightenChannel(0);
-  return `#${[red, green, blue].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`;
-}
-
 function getTeamAccent(urlName?: string, shortName?: string) {
   const accentMap: Record<string, string> = {
     arizona: "#cc0033",
@@ -153,9 +132,9 @@ function AuctionPanelFrame() {
           y2="506"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0" stopColor="#181a1f" stopOpacity="0.58" />
-          <stop offset="0.52" stopColor="#101218" stopOpacity="0.58" />
-          <stop offset="1" stopColor="#07090d" stopOpacity="0.58" />
+          <stop offset="0" stopColor="#1a1a1a" stopOpacity="0.58" />
+          <stop offset="0.52" stopColor="#121212" stopOpacity="0.58" />
+          <stop offset="1" stopColor="#080808" stopOpacity="0.58" />
         </linearGradient>
         <linearGradient
           id="bid-panel-shell-sheen"
@@ -235,7 +214,7 @@ function AuctionPanelFrame() {
         </linearGradient>
         <linearGradient id="bid-panel-brace-fill" x1="0" y1="0" x2="1" y2="1">
           <stop offset="0" stopColor="#221610" stopOpacity="0.45" />
-          <stop offset="1" stopColor="#08090d" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#080808" stopOpacity="0.45" />
         </linearGradient>
         <linearGradient
           id="bid-panel-timer-stroke"
@@ -483,12 +462,8 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
     props.team.urlName,
     props.team.shortName,
   );
-  const teamAccent = brightenHex(teamAccentBase, 0.1);
-  const teamAccentHighlight = brightenHex(teamAccentBase, 0.65);
   const panelStyle = {
-    ["--bid-panel-team-accent" as any]: teamAccent,
     ["--bid-panel-team-accent-rgb" as any]: hexToRgbString(teamAccentBase),
-    ["--bid-panel-team-accent-highlight" as any]: teamAccentHighlight,
   } as React.CSSProperties;
 
   return (
