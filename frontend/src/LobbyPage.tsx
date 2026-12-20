@@ -5,6 +5,7 @@ import "@fontsource/jersey-10/latin-400.css";
 import "@fontsource/silkscreen/latin-400.css";
 
 import { api } from "./api/client";
+import { useArrowFocus } from "./arrowFocus";
 import type { ClientCommand, Game, Settings } from "./api/protocol";
 import { describeError, describeOutcome } from "./game/messages";
 import { forgetGame, rememberGame } from "./game/recent";
@@ -137,6 +138,9 @@ function LobbyPage({ game, state }: LobbyPageProps) {
   const [joinName, setJoinName] = useState("");
   const [busy, setBusy] = useState(false);
   const copyTimer = useRef<number | undefined>(undefined);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useArrowFocus(() => (rulesOpen ? sheetRef.current : stageRef.current));
 
   // Once the server has them gone, they're no longer being snuffed.
   useEffect(() => {
@@ -251,6 +255,7 @@ function LobbyPage({ game, state }: LobbyPageProps) {
   return (
     <div className="lobby">
       <div
+        ref={stageRef}
         className="lobby-stage"
         style={{
           transform: `translate(${stage.left}px, ${stage.top}px) scale(${stage.scale})`,
@@ -435,6 +440,7 @@ function LobbyPage({ game, state }: LobbyPageProps) {
 
         {rulesOpen ? (
           <div
+            ref={sheetRef}
             className="lobby-sheet"
             role="dialog"
             aria-modal="true"
