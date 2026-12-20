@@ -207,6 +207,45 @@ const MOUSE = [
   "0011100",
 ];
 
+/** Four arrow keycaps, "OR" and a mouse, in chalk: about 23 by 30 pixels from (x, y). */
+export function keysNote(
+  out: [number, number, string][],
+  ink: () => string,
+  R: () => number,
+  x: number,
+  y: number,
+) {
+  // Keycaps: up on top, then left, down, right; each arrow turned to point its way.
+  const key = (kx: number, ky: number, turn: number) => {
+    for (let i = 1; i < 6; i++) {
+      for (const [px, py] of [
+        [i, 0],
+        [i, 6],
+        [0, i],
+        [6, i],
+      ])
+        if (R() > 0.12) out.push([kx + px, ky + py, ink()]);
+    }
+    for (const [ax, ay] of KEY_ARROW) {
+      let [u, v] = [ax, ay];
+      for (let t = 0; t < turn; t++) [u, v] = [-v, u];
+      out.push([kx + 3 + u, ky + 3 + v, "#aea38a"]);
+    }
+  };
+  key(x + 8, y, 0);
+  key(x, y + 8, 3);
+  key(x + 8, y + 8, 2);
+  key(x + 16, y + 8, 1);
+  // "OR" and a mouse under the keys: either one steers.
+  chalkWord(out, ink, "OR", x + 1, y + 23);
+  MOUSE.forEach((row, my) =>
+    [...row].forEach((ch, mx) => {
+      if (ch === "1") out.push([x + 11 + mx, y + 19 + my, ink()]);
+    }),
+  );
+  out.push([x + 14, y + 18, ink()], [x + 15, y + 17, ink()]);
+}
+
 /** The note by the door, as pixels: "LOOK CLOSER" and the four arrow keys. */
 export function doorNote(): [number, number, string][] {
   const R = rng(77),
@@ -216,35 +255,7 @@ export function doorNote(): [number, number, string][] {
     chalkWord(out, ink, s, x, y);
   word("LOOK", 194, 123);
   word("CLOSER", 190, 130);
-  // Keycaps: up on top, then left, down, right; each arrow turned to point its way.
-  const key = (x: number, y: number, turn: number) => {
-    for (let i = 1; i < 6; i++) {
-      for (const [px, py] of [
-        [i, 0],
-        [i, 6],
-        [0, i],
-        [6, i],
-      ])
-        if (R() > 0.12) out.push([x + px, y + py, ink()]);
-    }
-    for (const [ax, ay] of KEY_ARROW) {
-      let [u, v] = [ax, ay];
-      for (let t = 0; t < turn; t++) [u, v] = [-v, u];
-      out.push([x + 3 + u, y + 3 + v, "#aea38a"]);
-    }
-  };
-  key(198, 140, 0);
-  key(190, 148, 3);
-  key(198, 148, 2);
-  key(206, 148, 1);
-  // "OR" and a mouse under the keys: either one steers the glass.
-  word("OR", 191, 163);
-  MOUSE.forEach((row, y) =>
-    [...row].forEach((c, x) => {
-      if (c === "1") out.push([201 + x, 159 + y, ink()]);
-    }),
-  );
-  out.push([204, 158, ink()], [205, 157, ink()]);
+  keysNote(out, ink, R, 190, 140);
   return out;
 }
 

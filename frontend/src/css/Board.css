@@ -1,0 +1,656 @@
+/* The auction board. Words in Jersey 10, tags in Silkscreen. */
+.bd-board {
+  --bone: #efe6dc;
+  --ash: #8f7f76;
+  --chalk: #7e7a5e;
+  --red: #d8392c;
+  --led: #ff5a4e;
+  --rim: #4a4a4a;
+  --tape: #383838;
+  --pane: linear-gradient(rgba(30, 30, 30, 0.55), rgba(16, 16, 16, 0.55));
+  --line: rgba(239, 230, 220, 0.12);
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: clamp(180px, 15vw, 250px) minmax(0, 1fr) clamp(
+      200px,
+      16vw,
+      270px
+    );
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 14px 22px;
+  padding: 18px 22px 0;
+  overflow: hidden;
+  color: var(--bone);
+  font-family: "Jersey 10", monospace;
+  letter-spacing: 0.06em;
+}
+
+/* The pixel room, cover-scaled behind everything on the board. */
+.auction-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+:where(.bd-board) button,
+:where(.bd-board) input {
+  font: inherit;
+  letter-spacing: inherit;
+  color: inherit;
+}
+
+:where(.bd-board) button {
+  cursor: pointer;
+}
+
+:where(.bd-board) button:disabled {
+  cursor: default;
+}
+
+/* Hover and focus: a plain menu border around the item. */
+.bd-glint:is(:hover, :focus-visible):not(:disabled) {
+  outline: 2px solid var(--bone);
+  outline-offset: -2px;
+}
+
+/* Fields show focus on their own border instead. */
+.bd-board :focus-visible:not(input) {
+  outline: 2px solid var(--bone);
+  outline-offset: 2px;
+}
+
+.bd-field:focus {
+  border-color: #8a7a70;
+  outline: 0;
+}
+
+/* Top bar: brand and lot on the left, regions in the middle, purse and clock state on the right. */
+.bd-board__top {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 24px;
+}
+
+.bd-board__top-left,
+.bd-board__top-right {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.bd-board__top-left {
+  gap: 22px;
+}
+
+.bd-board__top-right {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.bd-board__brand {
+  display: flex;
+  flex-direction: column;
+  line-height: 0.85;
+}
+
+.bd-board__brand span:first-child {
+  font-size: 2.3rem;
+  letter-spacing: 0.08em;
+}
+
+.bd-board__brand span:last-child {
+  color: var(--red);
+  font-family: "Creepster", cursive;
+  font-size: 1.9rem;
+  letter-spacing: 0.04em;
+}
+
+.bd-tape {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 12px;
+  border: 2px solid var(--line);
+  background: rgba(8, 8, 8, 0.5);
+  white-space: nowrap;
+}
+
+.bd-tape__tag {
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.bd-tape__value {
+  color: var(--led);
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.bd-tape__dot {
+  width: 8px;
+  height: 8px;
+  background: var(--ash);
+}
+
+.bd-tape--status.is-live {
+  border-color: #6e1c18;
+}
+
+.bd-tape--status.is-live .bd-tape__dot {
+  background: var(--led);
+  box-shadow: 0 0 8px var(--led);
+}
+
+.bd-tape--status.is-live .bd-tape__tag {
+  color: var(--led);
+}
+
+.bd-tape--status.is-paused .bd-tape__dot {
+  background: #ffd79c;
+}
+
+/* Regions: four names chalked in a square, like the bracket's halves, with the arrow keys beside. */
+.bd-regions {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.bd-regions__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, auto));
+  gap: 0 30px;
+}
+
+.bd-regions__tab {
+  padding: 1px 4px 4px;
+  border: 0;
+  background: transparent;
+  color: var(--chalk);
+  font-size: 1.6rem;
+  letter-spacing: 0.16em;
+  line-height: 1;
+  text-align: left;
+}
+
+/* No box on the regions: hover and focus lift the chalk to bone. */
+.bd-regions__tab:hover {
+  color: var(--bone);
+}
+
+.bd-regions__tab:focus-visible {
+  outline: 0;
+  color: var(--bone);
+}
+
+.bd-regions__tab.is-on {
+  color: var(--bone);
+  background-image: repeating-linear-gradient(
+    90deg,
+    var(--red) 0 8px,
+    transparent 8px 12px
+  );
+  background-size: 100% 3px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+}
+
+/* Rails: see-through on-air panes with a red title tab, scrolling inside so the page never grows. */
+.bd-rail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  margin-bottom: 18px;
+  padding: 0 12px 12px;
+  border: 2px solid var(--line);
+  background: rgba(8, 8, 8, 0.5);
+}
+
+.bd-rail__title {
+  align-self: flex-start;
+  margin: 0 0 2px -12px;
+  padding: 6px 14px 4px 12px;
+  background: #9a2620;
+  font-size: 1.5rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  line-height: 1;
+}
+
+.bd-rail__count {
+  margin-left: 6px;
+  color: var(--bone);
+  font-size: 0.7em;
+  opacity: 0.75;
+}
+
+.bd-rail__body {
+  padding-bottom: 14px;
+  mask-image: linear-gradient(#000 calc(100% - 18px), transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--rim) transparent;
+}
+
+.bd-card {
+  border: 2px solid var(--tape);
+  background: var(--pane);
+}
+
+.bd-card.is-self {
+  border-color: #8a7a70;
+}
+
+.bd-card.is-lead {
+  border-color: #9a2620;
+}
+
+.bd-card__head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 3px 10px;
+  width: 100%;
+  padding: 7px 10px 8px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.bd-card__name {
+  overflow: hidden;
+  font-size: 1.3rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-card__money {
+  font-size: 1.35rem;
+  line-height: 1;
+}
+
+.bd-card__money.is-low {
+  color: var(--led);
+}
+
+.bd-card__tags {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 10px;
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.bd-flag {
+  color: var(--bone);
+}
+
+.bd-flag--red {
+  color: var(--led);
+}
+
+.bd-card__teams {
+  margin: 0;
+  padding: 4px 10px 9px;
+  list-style: none;
+  border-top: 1px dashed var(--tape);
+}
+
+.bd-card__teams li {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 0;
+  font-size: 1rem;
+}
+
+.bd-card__teams img,
+.bd-card__nologo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+
+.bd-card__price {
+  color: var(--led);
+}
+
+.bd-card__empty {
+  margin: 0;
+  padding: 7px 10px 9px;
+  border-top: 1px dashed var(--tape);
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 10px;
+}
+
+.bd-field {
+  width: 100%;
+  padding: 7px 10px;
+  border: 2px solid var(--tape);
+  background: rgba(6, 6, 6, 0.7);
+  font-size: 1.05rem;
+}
+
+.bd-field::placeholder {
+  color: #5d504a;
+}
+
+.bd-filters {
+  display: flex;
+  gap: 14px;
+  padding: 0 2px;
+}
+
+.bd-filters__tab {
+  padding: 2px 0 4px;
+  border: 0;
+  background: transparent;
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 11px;
+  display: inline-flex;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.bd-filters__tab span {
+  color: var(--chalk);
+}
+
+.bd-filters__tab.is-on {
+  color: var(--bone);
+  box-shadow: inset 0 -2px 0 var(--red);
+}
+
+.bd-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 2px solid var(--tape);
+  background: var(--pane);
+  font-size: 1.15rem;
+}
+
+.bd-group__count {
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 10px;
+}
+
+.bd-group__sign {
+  margin-left: auto;
+  color: var(--ash);
+}
+
+.bd-group__rows {
+  margin: 4px 0 2px;
+  padding: 0;
+  list-style: none;
+}
+
+.bd-team {
+  display: grid;
+  grid-template-columns: 18px 18px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.bd-team img,
+.bd-team__nologo {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+
+.bd-team__seed {
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 10px;
+}
+
+.bd-team__name {
+  overflow: hidden;
+  font-size: 1.05rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-team__state {
+  display: flex;
+  gap: 5px;
+  max-width: 96px;
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.bd-team__owner {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bd-team__state b {
+  color: var(--led);
+  font-weight: 400;
+}
+
+.bd-team.is-sold .bd-team__name {
+  color: var(--ash);
+}
+
+.bd-team.is-live {
+  border-left-color: var(--red);
+  background: rgba(154, 38, 32, 0.16);
+}
+
+.bd-team.is-live .bd-team__state {
+  color: var(--led);
+}
+
+.bd-team:hover {
+  background: rgba(255, 240, 220, 0.04);
+}
+
+/* The middle: the host menu and the bid overlay over the wall. */
+.bd-board__center {
+  position: relative;
+  min-height: 0;
+}
+
+/* The feed: scanlines and viewfinder corners over the room, under the panes. */
+.bd-feed {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--vf), var(--vf)) 12px 12px / 26px 2px,
+    linear-gradient(var(--vf), var(--vf)) 12px 12px / 2px 26px,
+    linear-gradient(var(--vf), var(--vf)) calc(100% - 12px) 12px / 26px 2px,
+    linear-gradient(var(--vf), var(--vf)) calc(100% - 12px) 12px / 2px 26px,
+    linear-gradient(var(--vf), var(--vf)) 12px calc(100% - 12px) / 26px 2px,
+    linear-gradient(var(--vf), var(--vf)) 12px calc(100% - 12px) / 2px 26px,
+    linear-gradient(var(--vf), var(--vf)) calc(100% - 12px) calc(100% - 12px) /
+      26px 2px,
+    linear-gradient(var(--vf), var(--vf)) calc(100% - 12px) calc(100% - 12px) /
+      2px 26px,
+    repeating-linear-gradient(rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px);
+  background-repeat:
+    no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat, no-repeat,
+    no-repeat, repeat;
+  --vf: rgba(239, 230, 220, 0.32);
+}
+
+/* The host's menu, docked at the bottom left of the middle: near the players, clear of the bid overlay. */
+.bd-host {
+  position: absolute;
+  left: 0;
+  bottom: 18px;
+  z-index: 1400;
+}
+
+.bd-host__button.is-on,
+.bd-host__button:hover {
+  border-color: rgba(239, 230, 220, 0.4);
+}
+
+.bd-host__caret {
+  color: var(--ash);
+  font-size: 0.9rem;
+}
+
+.bd-menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 190px;
+  padding: 0 10px 10px;
+  border: 2px solid var(--line);
+  background: rgba(10, 10, 10, 0.92);
+}
+
+.bd-menu__title {
+  align-self: flex-start;
+  margin: 0 0 4px -10px;
+  padding: 5px 12px 3px 10px;
+  background: #9a2620;
+  font-size: 1.1rem;
+  letter-spacing: 0.1em;
+}
+
+.bd-menu__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 8px 10px;
+  border: 2px solid var(--tape);
+  background: var(--pane);
+  font-size: 1.25rem;
+  text-align: left;
+}
+
+.bd-menu__item:hover,
+.bd-menu__item:focus-visible {
+  border-color: #8a7a70;
+}
+
+.bd-menu__item small,
+.bd-menu__note {
+  margin: 0;
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 9px;
+}
+
+.bd-menu__note {
+  color: var(--led);
+}
+
+/* Leave room for the practice or sample-game note in the bottom-left corner. */
+body:has(:is(.practice-banner, .tour-bar)) .bd-rail--players {
+  margin-bottom: 58px;
+}
+
+/* The purse as a camcorder battery beside LIVE. */
+.bd-battery {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+
+.bd-battery__icon {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: repeat(5, 5px);
+  gap: 2px;
+  padding: 2px;
+  margin-right: 6px;
+  border: 2px solid var(--bone);
+}
+
+.bd-battery__icon::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: -6px;
+  width: 3px;
+  height: 6px;
+  transform: translateY(-50%);
+  background: var(--bone);
+}
+
+.bd-battery__icon i {
+  height: 10px;
+  background: rgba(239, 230, 220, 0.1);
+}
+
+.bd-battery__icon i.is-full {
+  background: var(--bone);
+}
+
+.bd-battery .bd-tape__value {
+  color: var(--bone);
+}
+
+.bd-battery.is-low .bd-battery__icon {
+  border-color: var(--led);
+  animation: bd-battery-blink 1.4s steps(1) infinite;
+}
+
+.bd-battery.is-low .bd-battery__icon::after,
+.bd-battery.is-low .bd-battery__icon i.is-full {
+  background: var(--led);
+}
+
+.bd-battery.is-low .bd-tape__value {
+  color: var(--led);
+}
+
+@keyframes bd-battery-blink {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-battery.is-low .bd-battery__icon {
+    animation: none;
+  }
+}

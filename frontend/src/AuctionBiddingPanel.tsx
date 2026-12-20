@@ -16,6 +16,8 @@ interface AuctionBiddingPanelProps {
   /** Why it isn't: paused, watching, and so on. */
   disabledLabel?: string;
   onBid: (amount: number) => Promise<string | null>;
+  /** This browser's player, to say "you" when they hold the bid. */
+  you?: string;
 }
 
 const getTeamLogoUrl = logoUrl;
@@ -151,9 +153,9 @@ function AuctionPanelFrame() {
           y2="506"
           gradientUnits="userSpaceOnUse"
         >
-          <stop offset="0" stopColor="#181a1f" />
-          <stop offset="0.52" stopColor="#101218" />
-          <stop offset="1" stopColor="#07090d" />
+          <stop offset="0" stopColor="#181a1f" stopOpacity="0.58" />
+          <stop offset="0.52" stopColor="#101218" stopOpacity="0.58" />
+          <stop offset="1" stopColor="#07090d" stopOpacity="0.58" />
         </linearGradient>
         <linearGradient
           id="bid-panel-shell-sheen"
@@ -232,8 +234,8 @@ function AuctionPanelFrame() {
           <stop offset="1" stopColor="#000000" stopOpacity="0.58" />
         </linearGradient>
         <linearGradient id="bid-panel-brace-fill" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#221610" />
-          <stop offset="1" stopColor="#08090d" />
+          <stop offset="0" stopColor="#221610" stopOpacity="0.45" />
+          <stop offset="1" stopColor="#08090d" stopOpacity="0.45" />
         </linearGradient>
         <linearGradient
           id="bid-panel-timer-stroke"
@@ -474,11 +476,8 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
       : hasActiveTeam
         ? "Live auction"
         : "Auction standby";
-  const currentBidStatus = props.currentBidder
-    ? `- ${props.currentBidder}`
-    : props.currentHighestBid > 0
-      ? "Bid in play"
-      : "No bids yet";
+  const youHoldIt = Boolean(props.you) && props.currentBidder === props.you;
+  const holder = youHoldIt ? "You" : props.currentBidder || "No one yet";
   const teamLogoUrl = getTeamLogoUrl(props.team.urlName);
   const teamAccentBase = getTeamAccent(
     props.team.urlName,
@@ -543,15 +542,35 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
                     )}
                   </h2>
                 </div>
-                <div className="bid-panel__current">
-                  <span className="bid-panel__current-label">Current Bid</span>
-                  <strong className="bid-panel__current-value">
-                    {formatCurrency(props.currentHighestBid)}
-                  </strong>
-                  <span className="bid-panel__current-status">
-                    {currentBidStatus}
-                  </span>
-                </div>
+                <dl className="bid-panel__stats">
+                  <div className="bid-panel__stat">
+                    <dt>High bid</dt>
+                    <dd className="bid-panel__stat-value bid-panel__stat-value--bid">
+                      {props.currentHighestBid > 0
+                        ? formatCurrency(props.currentHighestBid)
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div className="bid-panel__stat">
+                    <dt>Held by</dt>
+                    <dd
+                      className={[
+                        "bid-panel__stat-value",
+                        youHoldIt ? "bid-panel__stat-value--you" : "",
+                      ].join(" ")}
+                    >
+                      {holder}
+                    </dd>
+                  </div>
+                  {props.you ? (
+                    <div className="bid-panel__stat">
+                      <dt>Your purse</dt>
+                      <dd className="bid-panel__stat-value">
+                        {formatCurrency(props.balance)}
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
               </div>
 
               <div className="bid-panel__controls-wrap">
