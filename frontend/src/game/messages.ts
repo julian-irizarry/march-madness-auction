@@ -16,7 +16,7 @@ export function describeReject(reject: Reject): string {
     case "not_in_auction":
       return "The auction isn't running.";
     case "bad_name":
-      return "Names are 1 to 20 letters, numbers, spaces or - _ . '";
+      return "Names are 1 to 12 letters, numbers, spaces or - _ . '";
     case "name_taken":
       return "Someone in this game already has that name.";
     case "game_full":

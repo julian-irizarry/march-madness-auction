@@ -384,7 +384,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
               <input
                 id="lobby-name"
                 className="lobby-join__input"
-                maxLength={20}
+                maxLength={12}
                 autoComplete="nickname"
                 value={joinName}
                 onChange={(e) => setJoinName(e.currentTarget.value)}

@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::model::{Dollars, LotId, Millis, PlayerId, Settings};
 
-pub const MAX_NAME_CHARS: usize = 20;
+pub const MAX_NAME_CHARS: usize = 12;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
@@ -81,7 +81,7 @@ pub enum Reject {
     OverBalance { balance: Dollars },
 }
 
-/// Trims a player name and checks it: 1 to 20 letters, digits, spaces or `-_.'`.
+/// Trims a player name and checks it: 1 to 12 letters, digits, spaces or `-_.'`.
 pub fn clean_name(name: &str) -> Option<String> {
     let name = name.split_whitespace().collect::<Vec<_>>().join(" ");
     let ok = (1..=MAX_NAME_CHARS).contains(&name.chars().count())

@@ -548,7 +548,7 @@ const HomePage = () => {
                     id="home-host-name"
                     className="home-name"
                     type="text"
-                    maxLength={20}
+                    maxLength={12}
                     placeholder="PLAYER 1"
                     autoComplete="nickname"
                     autoFocus
@@ -632,7 +632,7 @@ const HomePage = () => {
                         id="home-join-name"
                         className="home-name"
                         type="text"
-                        maxLength={20}
+                        maxLength={12}
                         placeholder="PLAYER 2"
                         autoComplete="nickname"
                         value={name}
