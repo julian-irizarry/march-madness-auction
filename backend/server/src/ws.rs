@@ -48,8 +48,10 @@ pub async fn upgrade(
         .ok_or(ApiError::RateLimited(1_000))?;
     // Answer 404 before upgrading, so a wrong code fails the way a page load would.
     app.games.view(&code).await?;
-    let you = app.session(&code, &headers).await;
-    Ok(ws
+    let session = app.session(&code, &headers).await;
+    let renewed = app.renew(&code, session.as_ref());
+    let you = session.map(|s| s.player);
+    let mut res = ws
         .max_message_size(MAX_MESSAGE)
         .max_frame_size(MAX_MESSAGE)
         .on_upgrade(move |socket| async move {
@@ -66,7 +68,10 @@ pub async fn upgrade(
             }
             .run()
             .await;
-        }))
+        });
+    res.headers_mut()
+        .extend(renewed.map(|c| (axum::http::header::SET_COOKIE, c)));
+    Ok(res)
 }
 
 struct Conn {
