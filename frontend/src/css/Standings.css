@@ -315,7 +315,7 @@
 
 .st-lifted {
   position: absolute;
-  animation: st-lift 0.3s steps(5);
+  animation: st-lift 0.16s steps(4);
 }
 
 .st-lifted > canvas {

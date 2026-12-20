@@ -1358,14 +1358,63 @@ function lensLine(
     );
 }
 
+// The things you can pick up, painted once and kept, so lifting one only copies a picture.
+const kept = new Map<string, HTMLCanvasElement>();
+function held(
+  name: string,
+  w: number,
+  h: number,
+  paint: (c: CanvasRenderingContext2D) => void,
+): HTMLCanvasElement | null {
+  const hit = kept.get(name);
+  if (hit) return hit;
+  const k = document.createElement("canvas");
+  k.width = w;
+  k.height = h;
+  const c = k.getContext("2d");
+  if (!c) return null;
+  paint(c);
+  kept.set(name, k);
+  return k;
+}
+
+/** Paints the monitor, the case file and the ledger ahead of time, one per idle moment. */
+export function prepareHeld(): () => void {
+  const jobs: [
+    string,
+    number,
+    number,
+    (c: CanvasRenderingContext2D) => void,
+  ][] = [
+    ["book", 300, 170, paintBook],
+    ["crt", 260, 170, paintCrt],
+    ["file", 170, 190, paintFile],
+  ];
+  let timer = 0;
+  const next = () => {
+    const job = jobs.shift();
+    if (!job) return;
+    held(...job);
+    timer = window.setTimeout(next, 50);
+  };
+  timer = window.setTimeout(next, 300);
+  return () => window.clearTimeout(timer);
+}
+
 /** The monitor, picked up: drawn at 260x170 and shown at 4x. */
 export function drawBigCrt(
   c: CanvasRenderingContext2D,
   model: StandingsModel,
   hi: PlayerId | null,
 ): { id: PlayerId; y: number }[] {
-  const p = pen(c);
   c.clearRect(0, 0, 260, 170);
+  const art = held("crt", 260, 170, paintCrt);
+  if (art) c.drawImage(art, 0, 0);
+  return race(pen(c), model, hi, 20, 34, 116, 82, 0, true, 1);
+}
+
+function paintCrt(c: CanvasRenderingContext2D): void {
+  const p = pen(c);
   const BODY = ["#181112", "#22181a", "#2e2123", "#3b2a2b", "#4d3533"].map(hex);
   p.rr(0, 0, 260, 170, 8, "#070505");
   for (let y = 1; y < 169; y++)
@@ -1398,14 +1447,18 @@ export function drawBigCrt(
   p.disc(40, 160, 4, "#070505");
   p.disc(40, 160, 3, "#2e2123");
   p.rect(232, 158, 4, 4, "#d8392c");
-  return race(p, model, hi, 20, 34, 116, 82, 0, true, 1);
 }
 
 /** A case file, picked up: 170x190 at 4x. */
 export function drawFile(c: CanvasRenderingContext2D): void {
+  c.clearRect(0, 0, 170, 190);
+  const art = held("file", 170, 190, paintFile);
+  if (art) c.drawImage(art, 0, 0);
+}
+
+function paintFile(c: CanvasRenderingContext2D): void {
   const p = pen(c),
     R = rng(13);
-  c.clearRect(0, 0, 170, 190);
   const FOLDER = ["#3b2a2b", "#4d3533", "#61423b", "#7a5446"].map(hex),
     PAPER = ["#7e7a5e", "#aea38a", "#d9cfbd", "#efe6dc"].map(hex);
   p.rr(4, 0, 50, 14, 3, "#070505");
@@ -1459,9 +1512,14 @@ export function drawFile(c: CanvasRenderingContext2D): void {
 
 /** The ledger, picked up: 300x170 at 4x. */
 export function drawBook(c: CanvasRenderingContext2D): void {
+  c.clearRect(0, 0, 300, 170);
+  const art = held("book", 300, 170, paintBook);
+  if (art) c.drawImage(art, 0, 0);
+}
+
+function paintBook(c: CanvasRenderingContext2D): void {
   const p = pen(c),
     R = rng(29);
-  c.clearRect(0, 0, 300, 170);
   const COVER = ["#22181a", "#2e2123", "#3b1214", "#5e1416"].map(hex),
     PAPER = ["#7e7a5e", "#aea38a", "#d9cfbd", "#efe6dc"].map(hex);
   p.rr(0, 4, 300, 166, 4, "#070505");

@@ -19,6 +19,7 @@ import {
   drawLens,
   type Hot,
   LENS,
+  prepareHeld,
   race,
   raceTop,
   spread,
@@ -71,6 +72,10 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
   const frame = useRef(0);
   const view = useRef({ model, still, hi, hot });
   view.current = { model, still, hi, hot };
+  // Whatever is picked up covers the room, so the room holds still until it's put down.
+  const paused = useRef(false);
+  paused.current = open !== null;
+  const wake = useRef<() => void>(() => {});
   const lensCanvas = useRef<HTMLCanvasElement>(null);
   const lensBox = useRef<HTMLDivElement>(null);
   const lens = useRef({ x: CHAMP.x, y: CHAMP.y });
@@ -100,18 +105,36 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
     const s = new StandingsScene(ctx);
     scene.current = s;
     let timer: number | undefined;
+    let asleep = false;
     const run = () => {
+      if (paused.current) {
+        asleep = true;
+        return;
+      }
       frame.current++;
       s.draw(frame.current, view.current);
       if (frame.current % 3 === 0) paintLens();
       if (!view.current.still) timer = window.setTimeout(run, FRAME_MS);
     };
+    wake.current = () => {
+      if (asleep && !view.current.still) {
+        asleep = false;
+        run();
+      }
+    };
     run();
+    const unprepare = prepareHeld();
     return () => {
       window.clearTimeout(timer);
+      unprepare();
+      wake.current = () => {};
       scene.current = null;
     };
   }, [still, paintLens]);
+
+  useEffect(() => {
+    if (open === null) wake.current();
+  }, [open]);
 
   // Redraw at once when something changes while the room stands still.
   useEffect(() => {
