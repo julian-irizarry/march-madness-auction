@@ -21,7 +21,6 @@ function Bid(props: BidProps) {
   const parsedBid = parseInt(bid, 10);
   const hasBidValue = !Number.isNaN(parsedBid);
   const effectiveBid = hasBidValue ? parsedBid : minimumBid;
-  const quickRaiseOptions = [1, 5, 10];
 
   useEffect(() => {
     setBid(Math.max(0, props.currentHighestBid + 1).toString());
@@ -39,19 +38,6 @@ function Bid(props: BidProps) {
 
     const nextValue = value.replace(/[^\d]/g, "");
     setBid(nextValue);
-  };
-
-  const handleQuickRaise = (amount: number) => {
-    const startingPoint = hasBidValue ? parsedBid : props.currentHighestBid;
-    const nextBid = Math.min(
-      props.balance,
-      Math.max(props.currentHighestBid + 1, startingPoint + amount),
-    );
-    setBid(nextBid.toString());
-  };
-
-  const handleMaxBid = () => {
-    setBid(Math.max(0, props.balance).toString());
   };
 
   const handleSubmit = async (event: React.FormEvent) => {
@@ -79,42 +65,20 @@ function Bid(props: BidProps) {
 
   return (
     <form className="bid-panel-controls" onSubmit={handleSubmit}>
-      <div className="bid-panel-controls__steps">
-        {quickRaiseOptions.map((amount) => {
-          const isDisabled =
-            props.balance < props.currentHighestBid + 1 ||
-            Math.max(props.currentHighestBid + 1, effectiveBid + amount) >
-              props.balance;
-
-          return (
-            <button
-              key={amount}
-              type="button"
-              className="bid-panel-controls__step"
-              onClick={() => handleQuickRaise(amount)}
-              disabled={
-                isSubmitting ||
-                auctionDisabled ||
-                insufficientBalance ||
-                isDisabled
-              }
-            >
-              +${amount}
-            </button>
-          );
-        })}
-
+      <div className="bid-panel-controls__mainline">
         <button
-          type="button"
-          className="bid-panel-controls__step bid-panel-controls__step--max"
-          onClick={handleMaxBid}
+          type="submit"
+          className="bid-panel-controls__submit"
           disabled={isSubmitting || auctionDisabled || insufficientBalance}
         >
-          Max
+          {isSubmitting
+            ? "Submitting..."
+            : auctionDisabled
+              ? props.disabledLabel || "Awaiting team"
+              : insufficientBalance
+                ? "Insufficient funds"
+                : `Bid ${formatCurrency(effectiveBid || minimumBid)}`}
         </button>
-      </div>
-
-      <div className="bid-panel-controls__mainline">
         <div className="bid-panel-controls__entry">
           <label className="bid-panel-controls__field">
             <span className="bid-panel-controls__currency">$</span>
@@ -130,20 +94,6 @@ function Bid(props: BidProps) {
             />
           </label>
         </div>
-
-        <button
-          type="submit"
-          className="bid-panel-controls__submit"
-          disabled={isSubmitting || auctionDisabled || insufficientBalance}
-        >
-          {isSubmitting
-            ? "Submitting..."
-            : auctionDisabled
-              ? props.disabledLabel || "Awaiting team"
-              : insufficientBalance
-                ? "Insufficient funds"
-                : `Bid ${formatCurrency(effectiveBid || minimumBid)}`}
-        </button>
       </div>
 
       <div className="bid-panel-controls__footer">
@@ -158,13 +108,6 @@ function Bid(props: BidProps) {
               : insufficientBalance
                 ? `Need ${formatCurrency(minimumBid)} to enter`
                 : `Minimum ${formatCurrency(minimumBid)}`}
-        </span>
-
-        <span className="bid-panel-controls__balance">
-          <span className="bid-panel-controls__balance-label">Balance:</span>
-          <strong className="bid-panel-controls__balance-value">
-            {formatCurrency(props.balance)}
-          </strong>
         </span>
       </div>
     </form>

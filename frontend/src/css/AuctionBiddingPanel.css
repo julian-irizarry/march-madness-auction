@@ -14,6 +14,7 @@
   bottom: calc(env(safe-area-inset-bottom) - 10px);
   transform: translateX(-50%);
   width: min(1040px, calc(100vw - 360px));
+  zoom: 0.7;
   z-index: 1300;
   pointer-events: none;
   --bid-panel-shell-rgb: 255, 86, 38;
@@ -26,7 +27,6 @@
   position: relative;
   width: 100%;
   aspect-ratio: 1280 / 520;
-  filter: drop-shadow(0 26px 48px rgba(0, 0, 0, 0.55));
 }
 
 .bid-panel__frame,
@@ -155,7 +155,11 @@
   content: "";
   position: absolute;
   inset: 12%;
-  background: radial-gradient(circle, rgba(var(--bid-panel-team-accent-rgb), 0.24), transparent 68%);
+  background: radial-gradient(
+    circle,
+    rgba(var(--bid-panel-team-accent-rgb), 0.24),
+    transparent 68%
+  );
   filter: blur(10px);
   opacity: 0.84;
 }
@@ -165,8 +169,7 @@
   width: 100%;
   height: 100%;
   object-fit: contain;
-  filter:
-    drop-shadow(0 0 12px rgba(var(--bid-panel-team-accent-rgb), 0.3))
+  filter: drop-shadow(0 0 12px rgba(var(--bid-panel-team-accent-rgb), 0.3))
     drop-shadow(0 8px 14px rgba(0, 0, 0, 0.3));
 }
 
@@ -178,17 +181,13 @@
   letter-spacing: 0.08em;
 }
 
-.bid-panel__eyebrow,
-.bid-panel__current-status {
+.bid-panel__eyebrow {
+  color: rgba(252, 248, 245, 0.854);
   font-family: "Barlow Condensed", sans-serif;
+  font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-}
-
-.bid-panel__eyebrow {
-  color: rgba(252, 248, 245, 0.854);
-  font-size: 0.82rem;
 }
 
 .bid-panel__title {
@@ -229,38 +228,54 @@
   transform: translateY(-0.26em);
 }
 
-.bid-panel__current {
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 12px;
-  flex-wrap: wrap;
-  max-width: 100%;
-  padding-top: 1px;
+/* High bid, who holds it, and your purse: a tag over each figure. */
+.bid-panel__stats {
+  display: grid;
+  grid-template-columns: 1fr 1.7fr 1fr;
+  gap: 18px;
+  margin: 2px 0 0;
+  width: min(100%, 600px);
 }
 
-.bid-panel__current-label {
-  color: #f0c98c;
+/* Spectators have no purse: two figures. */
+.bid-panel__stats:not(:has(> :nth-child(3))) {
+  grid-template-columns: 1fr 1.7fr;
+  width: min(100%, 400px);
+}
+
+.bid-panel__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bid-panel__stat dt {
+  color: rgba(255, 229, 209, 0.6);
   font-family: "Barlow Condensed", sans-serif;
-  font-size: clamp(1.02rem, 1.55vw, 1.4rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
+  font-size: 1rem;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
-.bid-panel__current-value {
-  color: #ffd768;
-  font-family: "Rajdhani", sans-serif;
-  font-size: clamp(1.72rem, 2.5vw, 2.35rem);
+.bid-panel__stat-value {
+  margin: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #fff3e8;
+  font-family: "Barlow Condensed", sans-serif;
+  font-size: 2.1rem;
   font-weight: 700;
-  line-height: 0.95;
-  text-shadow: 0 0 18px rgba(255, 209, 88, 0.16);
+  line-height: 1;
+  text-transform: uppercase;
 }
 
-.bid-panel__current-status {
-  color: rgba(255, 233, 216, 0.62);
-  font-size: 0.82rem;
-  white-space: nowrap;
+.bid-panel__stat-value--bid,
+.bid-panel__stat-value--you {
+  color: #ff6f52;
 }
 
 .bid-panel__controls-wrap {
@@ -281,15 +296,6 @@
   width: 100%;
 }
 
-.bid-panel-controls__steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 5px;
-  width: min(100%, 372px);
-  margin: 0 auto;
-}
-
-.bid-panel-controls__step,
 .bid-panel-controls__submit {
   position: relative;
   overflow: hidden;
@@ -297,62 +303,18 @@
   isolation: isolate;
 }
 
-.bid-panel-controls__step {
-  min-height: 34px;
-  padding: 0 6px;
-  border: 1px solid rgba(255, 194, 152, 0.18);
-  background:
-    linear-gradient(180deg, rgba(57, 44, 32, 0.98), rgba(23, 18, 14, 0.98));
-  color: #f8dfba;
-  clip-path: polygon(12% 0, 100% 0, 100% 76%, 90% 100%, 0 100%, 0 24%);
-  box-shadow:
-    0 10px 18px rgba(0, 0, 0, 0.28),
-    inset 0 1px 0 rgba(255, 242, 228, 0.04);
-  font-family: "Barlow Condensed", sans-serif;
-  font-size: 0.88rem;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease;
-}
-
-.bid-panel-controls__step::before,
 .bid-panel-controls__submit::before,
-.bid-panel-controls__field::before,
-.bid-panel-controls__balance::before {
+.bid-panel-controls__field::before {
   content: "";
   position: absolute;
   inset: 2px;
   pointer-events: none;
 }
 
-.bid-panel-controls__step::before {
-  clip-path: inherit;
-  background:
-    radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.14), transparent 32%),
-    linear-gradient(180deg, rgba(255, 138, 90, 0.1), rgba(255, 138, 90, 0));
-  opacity: 0.78;
-}
-
-.bid-panel-controls__step:hover:not(:disabled),
-.bid-panel-controls__step:focus-visible:not(:disabled) {
-  transform: translateY(-1px);
-  border-color: rgba(255, 178, 135, 0.34);
-  box-shadow:
-    0 14px 24px rgba(0, 0, 0, 0.3),
-    0 0 18px rgba(var(--bid-panel-shell-rgb), 0.08),
-    inset 0 1px 0 rgba(255, 242, 228, 0.06);
-}
-
-.bid-panel-controls__step--max {
-  background:
-    linear-gradient(180deg, rgba(94, 58, 22, 0.98), rgba(54, 33, 12, 0.98));
-  color: #ffd475;
-}
-
 .bid-panel-controls__mainline {
   display: grid;
-  grid-template-columns: minmax(0, 126px) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 270px) minmax(0, 132px);
+  justify-content: center;
   gap: 6px;
   width: 100%;
 }
@@ -370,8 +332,11 @@
   padding: 0 12px;
   overflow: hidden;
   border: 1px solid rgba(255, 211, 181, 0.14);
-  background:
-    linear-gradient(180deg, rgba(7, 10, 15, 0.98), rgba(2, 4, 7, 0.98));
+  background: linear-gradient(
+    180deg,
+    rgba(7, 10, 15, 0.98),
+    rgba(2, 4, 7, 0.98)
+  );
   clip-path: polygon(10% 0, 100% 0, 100% 76%, 92% 100%, 0 100%, 0 22%);
   box-shadow:
     0 12px 22px rgba(0, 0, 0, 0.32),
@@ -382,13 +347,17 @@
   clip-path: inherit;
   background:
     linear-gradient(180deg, rgba(255, 131, 80, 0.12), rgba(255, 131, 80, 0)),
-    radial-gradient(circle at 18% 30%, rgba(255, 255, 255, 0.08), transparent 18%);
+    radial-gradient(
+      circle at 18% 30%,
+      rgba(255, 255, 255, 0.08),
+      transparent 18%
+    );
 }
 
 .bid-panel-controls__currency {
   color: rgba(255, 236, 221, 0.82);
   font-family: "Rajdhani", sans-serif;
-  font-size: 1.02rem;
+  font-size: 1.5rem;
   font-weight: 700;
 }
 
@@ -399,7 +368,7 @@
   background: transparent;
   color: #fff7f0;
   font-family: "Rajdhani", sans-serif;
-  font-size: 1.12rem;
+  font-size: 1.5rem;
   font-weight: 700;
   letter-spacing: 0.04em;
 }
@@ -413,9 +382,11 @@
   border: 1px solid #c41e1e;
   background:
     linear-gradient(180deg, rgba(255, 120, 96, 0.08), rgba(255, 120, 96, 0)),
-    url("../images/cracked_texture.png"),
-    #c41e1e;
-  background-size: 100% 100%, cover, 100% 100%;
+    url("../images/cracked_texture.png"), #c41e1e;
+  background-size:
+    100% 100%,
+    cover,
+    100% 100%;
   background-position: center, center, center;
   background-repeat: no-repeat, no-repeat, no-repeat;
   background-blend-mode: screen, multiply, normal;
@@ -427,11 +398,14 @@
     inset 0 1px 0 rgba(255, 239, 222, 0.18),
     inset 0 -1px 0 rgba(110, 17, 8, 0.4);
   font-family: "Barlow Condensed", sans-serif;
-  font-size: clamp(1.04rem, 1.55vw, 1.24rem);
+  font-size: 1.7rem;
   font-weight: 800;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
 }
 
 .bid-panel-controls__submit::before {
@@ -439,7 +413,9 @@
   background:
     linear-gradient(180deg, rgba(255, 232, 220, 0.08), rgba(255, 232, 220, 0)),
     url("../images/cracked_texture.png");
-  background-size: 100% 100%, cover;
+  background-size:
+    100% 100%,
+    cover;
   background-position: center, center;
   background-repeat: no-repeat, no-repeat;
   background-blend-mode: screen, overlay;
@@ -468,53 +444,12 @@
 .bid-panel-controls__helper {
   color: rgba(255, 229, 209, 0.54);
   font-family: "Barlow Condensed", sans-serif;
-  font-size: 0.52rem;
+  font-size: 1rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-.bid-panel-controls__balance {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-width: 138px;
-  min-height: 26px;
-  padding: 0 14px 1px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 196, 151, 0.2);
-  background:
-    linear-gradient(180deg, rgba(42, 28, 20, 0.98), rgba(11, 9, 10, 0.98));
-  clip-path: polygon(12% 0, 88% 0, 96% 100%, 4% 100%);
-  box-shadow:
-    0 10px 18px rgba(0, 0, 0, 0.28),
-    0 0 18px rgba(var(--bid-panel-shell-rgb), 0.08),
-    inset 0 1px 0 rgba(255, 241, 231, 0.08);
-  transform: translateY(2px);
-}
-
-.bid-panel-controls__balance::before {
-  background: linear-gradient(180deg, rgba(255, 170, 122, 0.08), rgba(255, 170, 122, 0));
-}
-
-.bid-panel-controls__balance-label {
-  color: rgba(242, 214, 191, 0.76);
-  font-family: "Barlow Condensed", sans-serif;
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
-.bid-panel-controls__balance-value {
-  color: #f9e2bf;
-  font-family: "Rajdhani", sans-serif;
-  font-size: 1.12rem;
-  font-weight: 700;
-  line-height: 1;
-}
-
-.bid-panel-controls__step:disabled,
 .bid-panel-controls__submit:disabled,
 .bid-panel-controls__input:disabled {
   opacity: 0.46;
@@ -614,11 +549,6 @@
     width: min(100%, 452px);
   }
 
-  .bid-panel-controls__step {
-    min-height: 32px;
-    font-size: 0.82rem;
-  }
-
   .bid-panel-controls__field,
   .bid-panel-controls__submit {
     min-height: 36px;
@@ -679,20 +609,7 @@
     white-space: normal;
   }
 
-  .bid-panel__current {
-    gap: 8px;
-  }
-
-  .bid-panel__current-label {
-    font-size: 1rem;
-  }
-
-  .bid-panel__current-value {
-    font-size: 1.8rem;
-  }
-
   .bid-panel__eyebrow,
-  .bid-panel__current-status,
   .bid-panel-controls__helper {
     font-size: 0.52rem;
     letter-spacing: 0.14em;
@@ -702,19 +619,9 @@
     gap: 7px;
   }
 
-  .bid-panel-controls__steps {
-    width: min(100%, 328px);
-    gap: 5px;
-  }
-
   .bid-panel-controls__mainline {
     grid-template-columns: minmax(0, 1fr);
     gap: 8px;
-  }
-
-  .bid-panel-controls__step {
-    min-height: 30px;
-    font-size: 0.74rem;
   }
 
   .bid-panel-controls__field,
@@ -771,11 +678,6 @@
     font-size: clamp(1.45rem, 8vw, 2.1rem);
   }
 
-  .bid-panel-controls__step {
-    min-height: 28px;
-    font-size: 0.66rem;
-  }
-
   .bid-panel-controls__field,
   .bid-panel-controls__submit {
     min-height: 30px;
@@ -792,17 +694,15 @@
   .bid-panel-controls__submit {
     font-size: 0.8rem;
   }
+}
 
-  .bid-panel-controls__balance {
-    min-width: 118px;
-    min-height: 24px;
-  }
+.bid-panel-controls__field:focus-within {
+  border-color: rgba(255, 211, 181, 0.45);
+}
 
-  .bid-panel-controls__balance-label {
-    font-size: 0.64rem;
-  }
-
-  .bid-panel-controls__balance-value {
-    font-size: 0.94rem;
+@media (max-height: 800px) {
+  .bid-panel-shell {
+    zoom: 0.54;
+    bottom: 22px;
   }
 }

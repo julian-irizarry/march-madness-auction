@@ -116,8 +116,8 @@ describe("TourRoute", () => {
     const button = screen.getByRole("button", { name: /^bid \$/i });
     fireEvent.click(button);
     await waitFor(() =>
-      expect(screen.getByText(/current bid/i).parentElement).toHaveTextContent(
-        /priya/i,
+      expect(screen.getByText(/held by/i).parentElement).toHaveTextContent(
+        /you/i,
       ),
     );
   });
