@@ -16,6 +16,7 @@ import type {
   PlayerRow,
   StandingsModel,
 } from "./model";
+import { download, draftJson, lotsCsv } from "./export";
 import { raceTop } from "./scene";
 
 const INK = "#1a1213",
@@ -185,6 +186,29 @@ export function LitView({ model, code, back, onDark }: Props) {
           <a href="#steals">STEALS &amp; BUSTS</a>
           <a href="#market">MARKET</a>
           <a href="#bracket">BRACKET</a>
+          <span className="lit-nav__dl">
+            DOWNLOAD
+            <button
+              type="button"
+              onClick={() =>
+                download(`bloodbath-${code}.csv`, "text/csv", lotsCsv(model))
+              }
+            >
+              CSV
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                download(
+                  `bloodbath-${code}.json`,
+                  "application/json",
+                  draftJson(model, code),
+                )
+              }
+            >
+              JSON
+            </button>
+          </span>
         </div>
       </nav>
 

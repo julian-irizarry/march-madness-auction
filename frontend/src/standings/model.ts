@@ -71,6 +71,8 @@ export type LotRow = {
   region: string;
   seed: number;
   name: string;
+  /** One lot for every region's line at this seed. */
+  bundle: boolean;
   owner: PlayerId | null;
   price: number;
   points: number;
@@ -405,6 +407,7 @@ export function buildModel({
       region: first?.region ?? "",
       seed: first?.seed ?? 0,
       name: slots.map(lineName).join(" / "),
+      bundle: slots.length > 1,
       owner: buy?.player ?? null,
       price: buy?.price ?? 0,
       points,

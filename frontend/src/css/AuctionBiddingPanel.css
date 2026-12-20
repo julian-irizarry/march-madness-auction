@@ -450,6 +450,29 @@
   text-transform: uppercase;
 }
 
+/* The price just moved: BID rests a beat while the amount box flashes. */
+.bid-panel-controls.is-raised .bid-panel-controls__field {
+  animation: bid-raised 0.7s ease-out;
+}
+
+.bid-panel-controls.is-raised .bid-panel-controls__helper {
+  color: #ff6a55;
+}
+
+@keyframes bid-raised {
+  from {
+    border-color: #ff3b2a;
+    box-shadow: inset 0 0 0 40px rgba(196, 30, 30, 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bid-panel-controls.is-raised .bid-panel-controls__field {
+    animation: none;
+    border-color: #c41e1e;
+  }
+}
+
 .bid-panel-controls__submit:disabled,
 .bid-panel-controls__input:disabled {
   opacity: 0.46;
