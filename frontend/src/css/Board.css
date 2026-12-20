@@ -392,6 +392,37 @@
   list-style: none;
 }
 
+.bd-group__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 10px;
+  border: 2px solid var(--tape);
+  background: var(--pane);
+  font-size: 1.15rem;
+}
+
+.bd-board .bd-group__head:is(:hover, :focus-visible) {
+  outline: 0;
+  color: var(--bone);
+}
+
+.bd-group__count {
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 10px;
+}
+
+.bd-group__sign {
+  margin-left: auto;
+  color: var(--ash);
+}
+
+.bd-group__rows {
+  margin: 4px 0 2px;
+}
+
 /* A rule between seeds, so the four of each read as a group. */
 .bd-teams .is-break {
   margin-top: 3px;
