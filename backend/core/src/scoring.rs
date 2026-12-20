@@ -31,7 +31,7 @@ pub struct Standing {
 ///
 /// A lot scores for every win by a team in one of its slots, so bundles and
 /// unplayed First Four pairs score through whichever team wins. Only games that
-/// start after the lot sold count.
+/// start after the lot sold count, except in practice games, where all of them do.
 pub fn standings(game: &Game, field: &Field, results: &[MatchResult]) -> Vec<Standing> {
     let lot_of_slot: BTreeMap<SlotId, LotId> = game
         .lots
@@ -49,7 +49,9 @@ pub fn standings(game: &Game, field: &Field, results: &[MatchResult]) -> Vec<Sta
     for r in results {
         out.insert(&r.loser);
         if let Some(lot) = lot_of(&r.winner)
-            && game.owner(lot).is_some_and(|(_, p)| r.started_at >= p.at)
+            && game
+                .owner(lot)
+                .is_some_and(|(_, p)| game.practice || r.started_at >= p.at)
         {
             *points.entry(lot).or_default() += game.settings.scoring.points(r.round);
         }

@@ -225,6 +225,11 @@ async fn season(
         .current()
         .await
         .map_err(|_| ApiError::Unavailable)?;
+    let practice = app
+        .seasons
+        .get(app.seasons.practice_year())
+        .await
+        .map_err(|_| ApiError::Unavailable)?;
     let now = app.clock.now();
     let field = t.field().is_some();
     let cutoff = t.cutoff();
@@ -235,6 +240,7 @@ async fn season(
         cutoff,
         open: field && (app.config.ignore_cutoff || cutoff.is_some_and(|c| now < c)),
         over: t.is_over(),
+        practice: practice.field().is_some().then_some(practice.year),
     }))
 }
 
@@ -263,13 +269,19 @@ async fn create(
     Json(body): Json<CreateBody>,
 ) -> Result<Response, ApiError> {
     app.limit(&app.limits.create, ip)?;
+    let practice = body.practice.unwrap_or(false);
+    let year = if practice {
+        app.seasons.practice_year()
+    } else {
+        app.seasons.current_year()
+    };
     let t = app
         .seasons
-        .current()
+        .get(year)
         .await
         .map_err(|_| ApiError::Unavailable)?;
     let field = t.field().ok_or(ApiError::Rejected(Reject::NoField))?;
-    let cutoff = if app.config.ignore_cutoff {
+    let cutoff = if practice || app.config.ignore_cutoff {
         Millis::MAX
     } else {
         t.cutoff().ok_or(ApiError::Rejected(Reject::NoField))?
@@ -282,6 +294,7 @@ async fn create(
         &body.name,
         &field,
         cutoff,
+        practice,
     )
     .map_err(ApiError::Rejected)?;
     let (code, token) = app.games.create(t.year, field, created).await?;

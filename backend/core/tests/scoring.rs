@@ -105,6 +105,19 @@ fn games_before_the_sale_do_not_count() {
 }
 
 #[test]
+fn a_practice_game_scores_games_played_before_the_sale() {
+    let mut game = draft(&[team("east-1")], &[]);
+    game.practice = true;
+    let early = MatchResult {
+        round: 1,
+        winner: team("east-1"),
+        loser: team("east-16"),
+        started_at: 0,
+    };
+    assert_eq!(row(&standings(&game, &field(), &[early]), "Dev").points, 1);
+}
+
+#[test]
 fn flat_scoring_is_one_per_win() {
     assert_eq!((1..=6).map(|r| Scoring::PerWin.points(r)).sum::<u32>(), 6);
     assert_eq!(

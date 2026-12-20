@@ -19,6 +19,7 @@ pub use command::{Actor, Command, Envelope, MAX_NAME_CHARS, Reject, clean_name};
 pub use event::Event;
 pub use game::{Auction, Bid, Game, LotState, Phase, Player, Purchase};
 pub use model::{
-    Dollars, Field, Lot, LotId, Millis, PlayerId, Scoring, Settings, Slot, SlotId, TeamId,
+    Dollars, Field, Lot, LotId, MAX_PLAYERS, Millis, PlayerId, Scoring, Settings, Slot, SlotId,
+    TeamId,
 };
 pub use scoring::{MatchResult, Standing, standings};

@@ -46,12 +46,20 @@ function GameScreen({ code }: { code: string }) {
     return <Message text="Connecting..." plain />;
   }
 
-  const banner =
-    connection === "reconnecting" ? (
-      <div className="connection-banner" role="status">
-        Reconnecting...
-      </div>
-    ) : null;
+  const banner = (
+    <>
+      {connection === "reconnecting" && (
+        <div className="connection-banner" role="status">
+          Reconnecting...
+        </div>
+      )}
+      {state.game.practice && state.game.phase.phase !== "lobby" && (
+        <div className="practice-banner" role="note">
+          Practice · {state.year} bracket · doesn't count
+        </div>
+      )}
+    </>
+  );
 
   switch (state.game.phase.phase) {
     case "lobby":

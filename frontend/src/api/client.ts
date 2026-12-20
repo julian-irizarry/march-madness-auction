@@ -51,8 +51,8 @@ export const api = {
   season: () => call<SeasonInfo>("/season"),
   matches: (year: number) => call<SeasonMatches>(`/seasons/${year}`),
   game: (code: string) => call<Snapshot>(`/games/${code}`),
-  create: (name: string, settings?: Settings) =>
-    post<Seat>("/games", { name, settings } satisfies CreateBody),
+  create: (name: string, settings?: Settings, practice?: boolean) =>
+    post<Seat>("/games", { name, settings, practice } satisfies CreateBody),
   join: (code: string, name: string) =>
     post<Seat>(`/games/${code}/join`, { name }),
 };

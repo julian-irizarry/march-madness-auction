@@ -47,6 +47,11 @@ impl Seasons {
         self.fixed.unwrap_or_else(|| season_for(self.clock.now()))
     }
 
+    /// The season practice games use: the one before the current one.
+    pub fn practice_year(&self) -> i32 {
+        self.current_year() - 1
+    }
+
     pub async fn current(&self) -> StoreResult<Arc<Tournament>> {
         self.get(self.current_year()).await
     }
@@ -91,7 +96,8 @@ impl Seasons {
 }
 
 /// Asks the source about the current season for as long as the server runs, as often
-/// as `Tournament::next_poll` says, backing off when the source fails.
+/// as `Tournament::next_poll` says, backing off when the source fails. The practice
+/// season is fetched too until it is saved to the end.
 pub async fn poll<S: Source>(
     seasons: &Seasons,
     source: S,
@@ -99,9 +105,10 @@ pub async fn poll<S: Source>(
     mut shutdown: watch::Receiver<bool>,
 ) {
     let mut failures = 0u32;
+    let mut past_failures = 0u32;
     loop {
         let year = seasons.current_year();
-        let wait: Millis = match source.season(year).await {
+        let mut wait: Millis = match source.season(year).await {
             Ok(matches) => {
                 failures = 0;
                 match seasons.update(year, matches).await {
@@ -120,6 +127,24 @@ pub async fn poll<S: Source>(
                 retry_delay(failures - 1)
             }
         };
+        let past = seasons.practice_year();
+        if !seasons.get(past).await.is_ok_and(|t| t.is_over()) {
+            match source.season(past).await {
+                Ok(matches) => {
+                    past_failures = 0;
+                    match seasons.update(past, matches).await {
+                        Ok(0) => {}
+                        Ok(n) => info!(year = past, changed = n, "practice season updated"),
+                        Err(e) => error!(year = past, error = %e, "can't save the tournament"),
+                    }
+                }
+                Err(e) => {
+                    warn!(year = past, failures = past_failures, error = %e, "practice season poll failed");
+                    wait = wait.min(retry_delay(past_failures));
+                    past_failures += 1;
+                }
+            }
+        }
         tokio::select! {
             _ = clock.sleep_until(clock.now() + wait) => {}
             _ = crate::stopping(&mut shutdown) => return,

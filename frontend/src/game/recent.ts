@@ -21,3 +21,14 @@ export function rememberGame(code: string): void {
     // Private mode and the like: nothing to remember with.
   }
 }
+
+export function forgetGame(code: string): void {
+  try {
+    localStorage.setItem(
+      KEY,
+      JSON.stringify(recentGames().filter((c) => c !== code)),
+    );
+  } catch {
+    // Nothing was remembered either.
+  }
+}

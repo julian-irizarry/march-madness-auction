@@ -59,6 +59,9 @@ pub struct Settings {
     pub scoring: Scoring,
 }
 
+/// Seats around the lobby's circle; a game never holds more.
+pub const MAX_PLAYERS: u8 = 16;
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {
@@ -66,7 +69,7 @@ impl Default for Settings {
             bid_clock_ms: 8_000,
             open_clock_ms: 15_000,
             between_lots_ms: 3_000,
-            max_players: 12,
+            max_players: 16,
             scoring: Scoring::PerWin,
         }
     }
@@ -78,7 +81,7 @@ impl Settings {
             && (3_000..=120_000).contains(&self.bid_clock_ms)
             && (3_000..=120_000).contains(&self.open_clock_ms)
             && (0..=30_000).contains(&self.between_lots_ms)
-            && (2..=32).contains(&self.max_players)
+            && (2..=MAX_PLAYERS).contains(&self.max_players)
     }
 }
 

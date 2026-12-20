@@ -322,6 +322,47 @@ async fn games_cannot_be_made_after_tipoff() {
 }
 
 #[tokio::test]
+async fn practice_games_use_last_season_whenever_they_start() {
+    let db = TempDb::new();
+    let clock = Clock::manual(before_tipoff() + 30 * 24 * 60 * 60_000);
+    let server = Server::start(db.path(), &clock).await;
+    let season = |server: &Server| {
+        let req = server.http.get(server.url("/api/season")).send();
+        async move { req.await.unwrap().json::<Value>().await.unwrap() }
+    };
+    let practice = json!({ "name": "Priya", "practice": true });
+
+    // No bracket for the season before yet.
+    assert_eq!(season(&server).await["practice"], Value::Null);
+    let res = server
+        .post("/api/games", practice.clone())
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.json::<Value>().await.unwrap()["reason"], "no_field");
+
+    server.app.seasons.update(2025, finals()).await.unwrap();
+    let info = season(&server).await;
+    assert_eq!(
+        (info["open"].clone(), info["practice"].clone()),
+        (json!(false), json!(2025))
+    );
+    let host = server.create_with(practice).await;
+    let view = server.view(&host.code, None).await;
+    assert_eq!(
+        (view["year"].clone(), view["game"]["practice"].clone()),
+        (json!(2025), json!(true))
+    );
+
+    // A month after tip-off, the auction still starts.
+    let guest = server.join(&host.code, "Dev").await;
+    let (mut h, _) = server.connect(&host.code, Some(&host.cookie)).await;
+    let (mut g, _) = server.connect(&host.code, Some(&guest.cookie)).await;
+    start(&mut h, &mut g).await;
+    server.stop().await;
+}
+
+#[tokio::test]
 async fn a_restart_picks_the_auction_up_where_it_was() {
     let db = TempDb::new();
     let clock = Clock::manual(before_tipoff());
