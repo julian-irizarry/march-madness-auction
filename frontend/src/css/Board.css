@@ -174,7 +174,9 @@
 }
 
 .bd-regions__tab {
-  padding: 1px 4px 4px;
+  justify-self: start;
+  /* No right padding: the letter-spacing after the last letter stands in for it. */
+  padding: 1px 0 4px 4px;
   border: 0;
   background: transparent;
   color: var(--chalk);
