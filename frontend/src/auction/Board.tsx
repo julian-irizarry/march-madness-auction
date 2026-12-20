@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { AuctionCanvas } from "./AuctionCanvas";
+import { AuctionCanvas, type Pick } from "./AuctionCanvas";
 import { type Sides, type Spot, spotOf, type WallSlot } from "./wall";
 import "../css/Board.css";
 
@@ -54,6 +54,7 @@ export function Board(props: Props) {
   const [at, setAt] = useState<Spot>(() =>
     spotOf(props.sides, props.liveRegion),
   );
+  const [pick, setPick] = useState<Pick>();
 
   useEffect(() => {
     if (!walk) return;
@@ -91,6 +92,7 @@ export function Board(props: Props) {
         sides={props.sides}
         regions={props.regions}
         at={at}
+        pick={pick}
       />
       <TopBar {...props} at={at} onSpot={setAt} />
       <Players {...props} />
@@ -100,7 +102,11 @@ export function Board(props: Props) {
       </main>
       <Teams
         {...props}
-        onPick={(e) => walk && setAt(spotOf(props.sides, e.region))}
+        onPick={(e) => {
+          if (!walk) return;
+          setAt(spotOf(props.sides, e.region));
+          setPick({ region: e.region, seed: e.seed, id: Date.now() });
+        }}
       />
     </div>
   );

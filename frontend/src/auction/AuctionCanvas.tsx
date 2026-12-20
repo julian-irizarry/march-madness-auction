@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { AuctionScene, H, W } from "./scene";
 import {
+  drawGlow,
   drawWall,
   logoCache,
   type Sides,
@@ -17,6 +18,11 @@ const FRAME_MS = 83;
 const BEAM = { x: [196, 296], y: 138 };
 // The wall starts below the top bar.
 const TOP = 52;
+// A picked line glows this long once the light arrives, pulsing twice.
+const GLOW_MS = 1600;
+
+/** A line to light up; a new `id` lights it again. */
+export type Pick = { region: string; seed: number; id: number };
 
 type Props = {
   still: boolean;
@@ -24,14 +30,15 @@ type Props = {
   regions?: Record<string, WallSlot[]>;
   /** The lit quarter of the bracket. */
   at: Spot;
+  pick?: Pick;
 };
 
 /** The room behind the auction, where a flashlight walks the bracket chalked on the wall. */
-export function AuctionCanvas({ still, sides, regions, at }: Props) {
+export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const walk = Boolean(sides && regions);
-  const latest = useRef({ still, sides, regions, at });
-  latest.current = { still, sides, regions, at };
+  const latest = useRef({ still, sides, regions, at, pick });
+  latest.current = { still, sides, regions, at, pick };
   // The chalked wall, dropped whenever the bracket's contents change.
   const wall = useRef<HTMLCanvasElement | null>(null);
   const wallKey = useMemo(
@@ -69,11 +76,20 @@ export function AuctionCanvas({ still, sides, regions, at }: Props) {
       cx = first[0],
       cy = first[1],
       last = "",
-      timer: number | undefined;
+      timer: number | undefined,
+      glowId = -1,
+      glowFrom = 0;
     const tick = () => {
       f++;
-      const { still: calm, at: a } = latest.current;
-      let moving = false;
+      const {
+        still: calm,
+        at: a,
+        pick: p,
+        sides: sd,
+        regions: rg,
+      } = latest.current;
+      let moving = false,
+        near = true;
       if (walk) {
         const [gx, gy] = stop(a.side, a.half);
         const ease = (c: number, g: number) =>
@@ -81,6 +97,7 @@ export function AuctionCanvas({ still, sides, regions, at }: Props) {
         cx = ease(cx, gx);
         cy = ease(cy, gy);
         moving = cx !== gx || cy !== gy;
+        near = Math.abs(gx - cx) < 24 && Math.abs(gy - cy) < 24;
         // The beam swings ahead of the wall, then settles back on it.
         const lead = (d: number) => Math.max(-70, Math.min(70, d * 0.35));
         scene.beam = {
@@ -90,9 +107,21 @@ export function AuctionCanvas({ still, sides, regions, at }: Props) {
       }
       const dim = !calm && scene.dipped(f);
       const w = walk ? chalked() : null;
-      // Without a beam the lamp sways, so every frame differs; with one, only movement, a dip or a new wall does.
+      // The glow's clock starts as the light arrives.
+      if (p && p.id !== glowId && near) {
+        glowId = p.id;
+        glowFrom = performance.now();
+      }
+      const t = p?.id === glowId ? (performance.now() - glowFrom) / GLOW_MS : 1;
+      const glow =
+        t >= 1
+          ? 0
+          : calm
+            ? 1
+            : (1 - t * t) * (0.55 + 0.45 * Math.cos(t * Math.PI * 4));
+      // Without a beam the lamp sways, so every frame differs; with one, only movement, a dip, a glow or a new wall does.
       const key = walk
-        ? `${Math.round(cx)},${Math.round(cy)},${dim},${calm}`
+        ? `${Math.round(cx)},${Math.round(cy)},${dim},${calm},${glow.toFixed(2)}`
         : `${f}`;
       if (key !== last || w !== latestWall) {
         last = key;
@@ -113,13 +142,16 @@ export function AuctionCanvas({ still, sides, regions, at }: Props) {
                 WALL_W,
                 H - TOP,
               );
+            if (w && glow > 0 && p && sd && rg)
+              drawGlow(ctx, sd, rg, p, Math.round(cx), Math.round(cy), glow);
           },
           cx,
           cy,
           dim,
         );
       }
-      timer = window.setTimeout(tick, calm && !moving ? 500 : FRAME_MS);
+      const busy = moving || glow > 0 || (p !== undefined && p.id !== glowId);
+      timer = window.setTimeout(tick, calm && !busy ? 500 : FRAME_MS);
     };
     let latestWall: HTMLCanvasElement | null = null;
     const faces = ["8px 'Silkscreen'", "16px 'Jersey 10'"];

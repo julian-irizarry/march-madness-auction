@@ -79,6 +79,44 @@ function ownerLabel(s: WallSlot): string {
   );
 }
 
+/** A picked line, lit for a moment: a warm wash, a red edge and its name in fresh chalk; `a` from 0 to 1. */
+export function drawGlow(
+  c: CanvasRenderingContext2D,
+  sides: Sides,
+  regions: Record<string, WallSlot[]>,
+  pick: { region: string; seed: number },
+  ox: number,
+  oy: number,
+  a: number,
+) {
+  const { side, half } = spotOf(sides, pick.region);
+  const slots = regions[pick.region] ?? [];
+  const i = slots.findIndex((s) => s.seed === pick.seed);
+  if (sides[side][half] !== pick.region || i < 0) return;
+  const y = rowY(half ? BY : TY, i) - oy;
+  const x0 = (side ? RX - COL - 2 : LX - 2) - ox;
+  const w = COL + 5;
+  c.save();
+  c.globalAlpha = a;
+  c.fillStyle = "rgba(216, 57, 44, 0.28)";
+  c.fillRect(x0, y - 8, w, 10);
+  c.fillStyle = "#d8392c";
+  c.fillRect(side ? x0 + w - 1 : x0, y - 8, 1, 10);
+  // A red halo: the name a pixel off each way, then white on top.
+  const name = slots[i].name.slice(0, 12);
+  const nx = (side ? RX - 24 : LX + 24) - ox;
+  const align = side ? "right" : undefined;
+  for (const [dx, dy] of [
+    [-1, 0],
+    [1, 0],
+    [0, -1],
+    [0, 1],
+  ])
+    stamp(c, name, nx + dx, y + dy, SMALL, "#ff5a3c", align);
+  stamp(c, name, nx, y, SMALL, "#fff8ee", align);
+  c.restore();
+}
+
 /** Chalk the bracket: names on the outer edges, rounds running in, the final in the middle. */
 export function drawWall(
   c: CanvasRenderingContext2D,
