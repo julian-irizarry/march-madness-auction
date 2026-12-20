@@ -53,6 +53,18 @@ fn lobby_fills_up() {
 }
 
 #[test]
+fn a_circle_seats_sixteen_at_most() {
+    let (game, _) = lobby(&[]);
+    assert_eq!(Settings::default().max_players, MAX_PLAYERS);
+    let crowded = Settings {
+        max_players: MAX_PLAYERS + 1,
+        ..Settings::default()
+    };
+    let configure = env(p(0), 0, Command::Configure { settings: crowded });
+    assert_eq!(game.decide(&configure), Err(Reject::BadSettings));
+}
+
+#[test]
 fn only_the_host_starts_and_only_before_tip_off() {
     let (mut game, _) = lobby(&[]);
     assert_eq!(
