@@ -147,8 +147,18 @@ pub struct Limits {
     /// Commands one socket may send: a burst, then one per `socket_every` ms.
     pub socket_burst: u32,
     pub socket_every: Millis,
+    pub games: GameCaps,
+}
+
+/// How much the games may hold, so floods fill a cap instead of memory or disk.
+#[derive(Debug, Clone, Copy)]
+pub struct GameCaps {
     /// Games with a task running: lobbies and auctions.
-    pub live_games: usize,
+    pub live: usize,
+    /// Stored lobbies; past this, new games are refused.
+    pub lobbies: u64,
+    /// Events one game may hold; past this, only the clock adds more.
+    pub events: u64,
 }
 
 impl Default for Limits {
@@ -160,7 +170,11 @@ impl Default for Limits {
             sockets: Arc::new(Connections::new(16, 4_096)),
             socket_burst: 20,
             socket_every: 100,
-            live_games: 500,
+            games: GameCaps {
+                live: 500,
+                lobbies: 20_000,
+                events: 50_000,
+            },
         }
     }
 }

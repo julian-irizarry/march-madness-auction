@@ -65,6 +65,14 @@ fn a_circle_seats_sixteen_at_most() {
 }
 
 #[test]
+fn configuring_the_same_settings_adds_nothing() {
+    let (game, _) = lobby(&[]);
+    let settings = game.settings.clone();
+    let same = env(p(0), 0, Command::Configure { settings });
+    assert_eq!(game.decide(&same), Ok(vec![]));
+}
+
+#[test]
 fn only_the_host_starts_and_only_before_tip_off() {
     let (mut game, _) = lobby(&[]);
     assert_eq!(

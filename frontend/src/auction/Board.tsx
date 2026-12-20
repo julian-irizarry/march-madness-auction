@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
-import { AuctionCanvas } from "./AuctionCanvas";
+import { AuctionCanvas, type Pick } from "./AuctionCanvas";
 import { type Sides, type Spot, spotOf, type WallSlot } from "./wall";
 import "../css/Board.css";
 
@@ -54,6 +54,7 @@ export function Board(props: Props) {
   const [at, setAt] = useState<Spot>(() =>
     spotOf(props.sides, props.liveRegion),
   );
+  const [pick, setPick] = useState<Pick>();
 
   useEffect(() => {
     if (!walk) return;
@@ -91,6 +92,7 @@ export function Board(props: Props) {
         sides={props.sides}
         regions={props.regions}
         at={at}
+        pick={pick}
       />
       <TopBar {...props} at={at} onSpot={setAt} />
       <Players {...props} />
@@ -100,7 +102,11 @@ export function Board(props: Props) {
       </main>
       <Teams
         {...props}
-        onPick={(e) => walk && setAt(spotOf(props.sides, e.region))}
+        onPick={(e) => {
+          if (!walk) return;
+          setAt(spotOf(props.sides, e.region));
+          setPick({ region: e.region, seed: e.seed, id: Date.now() });
+        }}
       />
     </div>
   );
@@ -334,33 +340,78 @@ function Players(props: Props) {
   );
 }
 
+type View = "all" | "available" | "region";
+
 function Teams(props: Props & { onPick: (e: BoardEntry) => void }) {
-  const [filter, setFilter] = useState<"all" | "available" | "sold">("all");
+  const [view, setView] = useState<View>("all");
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState<string | null>(props.liveRegion ?? null);
   useEffect(() => {
     if (props.liveRegion) setOpen(props.liveRegion);
   }, [props.liveRegion]);
+  const live = useRef<HTMLLIElement>(null);
+  const liveKey = props.entries.find((e) => e.status === "live")?.key;
+  useEffect(() => {
+    live.current?.scrollIntoView({ block: "nearest" });
+  }, [liveKey, view]);
 
   const sold = props.entries.filter((e) => e.status === "sold").length;
-  const counts = {
+  const counts: Record<View, number | null> = {
     all: props.entries.length,
     available: props.entries.length - sold,
-    sold,
+    region: null,
   };
-  const q = query.trim().toLowerCase();
-  const shown = props.entries.filter(
-    (e) =>
-      (filter === "all" || (filter === "sold") === (e.status === "sold")) &&
-      (!q || e.search.includes(q)),
-  );
   // Regions in the wall's order when it is known, else as the teams list them.
-  const regions = [
+  const order = [
     ...new Set([
       ...(props.sides?.flat() ?? []),
       ...props.entries.map((e) => e.region),
     ]),
   ].filter((r) => props.entries.some((e) => e.region === r));
+  const q = query.trim().toLowerCase();
+  const shown = props.entries
+    .filter(
+      (e) =>
+        (view !== "available" || e.status !== "sold") &&
+        (!q || e.search.includes(q)),
+    )
+    .sort(
+      (a, b) =>
+        a.seed - b.seed || order.indexOf(a.region) - order.indexOf(b.region),
+    );
+  const row = (e: BoardEntry, className?: string) => (
+    <li
+      key={e.key}
+      ref={e.status === "live" ? live : undefined}
+      className={className}
+    >
+      <button
+        type="button"
+        className={`bd-team is-${e.status}`}
+        onClick={() => props.onPick(e)}
+      >
+        <span className="bd-team__seed">{String(e.seed).padStart(2, "0")}</span>
+        {e.logo ? (
+          <img src={e.logo} alt="" loading="lazy" />
+        ) : (
+          <span className="bd-team__nologo" />
+        )}
+        <span className="bd-team__name">{e.name.toUpperCase()}</span>
+        <span className="bd-team__state">
+          {e.status === "live" ? (
+            "LIVE"
+          ) : e.status === "sold" ? (
+            <>
+              <span className="bd-team__owner">
+                {(e.owner ?? "").toUpperCase()}
+              </span>
+              <b>{money(e.price)}</b>
+            </>
+          ) : null}
+        </span>
+      </button>
+    </li>
+  );
   return (
     <aside className="bd-rail" aria-label="Teams">
       <h2 className="bd-rail__title">
@@ -375,80 +426,57 @@ function Teams(props: Props & { onPick: (e: BoardEntry) => void }) {
         onChange={(e) => setQuery(e.target.value)}
       />
       <div className="bd-filters" role="tablist" aria-label="Show">
-        {(["all", "available", "sold"] as const).map((f) => (
+        {(["all", "available", "region"] as const).map((v) => (
           <button
-            key={f}
+            key={v}
             type="button"
             role="tab"
-            aria-selected={filter === f}
-            className={`bd-filters__tab bd-glint${filter === f ? " is-on" : ""}`}
-            onClick={() => setFilter(f)}
+            aria-selected={view === v}
+            className={`bd-filters__tab${view === v ? " is-on" : ""}`}
+            onClick={() => setView(v)}
           >
-            {f === "available" ? "OPEN" : f.toUpperCase()}{" "}
-            <span>{counts[f]}</span>
+            {v === "available" ? "OPEN" : v.toUpperCase()}
+            {counts[v] === null ? null : <span>{counts[v]}</span>}
           </button>
         ))}
       </div>
       <div className="bd-rail__body">
-        {regions.map((r) => {
-          const rows = shown
-            .filter((e) => e.region === r)
-            .sort((a, b) => a.seed - b.seed);
-          const expanded = q ? rows.length > 0 : open === r;
-          return (
-            <section key={r} className="bd-group">
-              <button
-                type="button"
-                className="bd-group__head bd-glint"
-                aria-expanded={expanded}
-                onClick={() => setOpen((o) => (o === r ? null : r))}
-              >
-                <span>{r.toUpperCase()}</span>
-                <span className="bd-group__count">{rows.length}</span>
-                <span className="bd-group__sign" aria-hidden="true">
-                  {expanded ? "−" : "+"}
-                </span>
-              </button>
-              {expanded ? (
-                <ul className="bd-group__rows">
-                  {rows.map((e) => (
-                    <li key={e.key}>
-                      <button
-                        type="button"
-                        className={`bd-team bd-glint is-${e.status}`}
-                        onClick={() => props.onPick(e)}
-                      >
-                        <span className="bd-team__seed">
-                          {String(e.seed).padStart(2, "0")}
-                        </span>
-                        {e.logo ? (
-                          <img src={e.logo} alt="" loading="lazy" />
-                        ) : (
-                          <span className="bd-team__nologo" />
-                        )}
-                        <span className="bd-team__name">
-                          {e.name.toUpperCase()}
-                        </span>
-                        <span className="bd-team__state">
-                          {e.status === "live" ? (
-                            "LIVE"
-                          ) : e.status === "sold" ? (
-                            <>
-                              <span className="bd-team__owner">
-                                {(e.owner ?? "").toUpperCase()}
-                              </span>
-                              <b>{money(e.price)}</b>
-                            </>
-                          ) : null}
-                        </span>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              ) : null}
-            </section>
-          );
-        })}
+        {view === "region" ? (
+          order.map((r) => {
+            const rows = shown.filter((e) => e.region === r);
+            const expanded = q ? rows.length > 0 : open === r;
+            return (
+              <section key={r} className="bd-group">
+                <button
+                  type="button"
+                  className="bd-group__head"
+                  aria-expanded={expanded}
+                  onClick={() => setOpen((o) => (o === r ? null : r))}
+                >
+                  <span>{r.toUpperCase()}</span>
+                  <span className="bd-group__count">{rows.length}</span>
+                  <span className="bd-group__sign" aria-hidden="true">
+                    {expanded ? "−" : "+"}
+                  </span>
+                </button>
+                {expanded ? (
+                  <ul className="bd-teams bd-group__rows">
+                    {rows.map((e) => row(e))}
+                  </ul>
+                ) : null}
+              </section>
+            );
+          })
+        ) : (
+          <ul className="bd-teams">
+            {shown.map((e, i) =>
+              row(
+                e,
+                i > 0 && shown[i - 1].seed !== e.seed ? "is-break" : undefined,
+              ),
+            )}
+          </ul>
+        )}
       </div>
     </aside>
   );

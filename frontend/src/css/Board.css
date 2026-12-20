@@ -174,7 +174,9 @@
 }
 
 .bd-regions__tab {
-  padding: 1px 4px 4px;
+  justify-self: start;
+  /* No right padding: the letter-spacing after the last letter stands in for it. */
+  padding: 1px 0 4px 4px;
   border: 0;
   background: transparent;
   color: var(--chalk);
@@ -384,6 +386,12 @@
   box-shadow: inset 0 -2px 0 var(--red);
 }
 
+.bd-teams {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
 .bd-group__head {
   display: flex;
   align-items: baseline;
@@ -393,6 +401,11 @@
   border: 2px solid var(--tape);
   background: var(--pane);
   font-size: 1.15rem;
+}
+
+.bd-board .bd-group__head:is(:hover, :focus-visible) {
+  outline: 0;
+  color: var(--bone);
 }
 
 .bd-group__count {
@@ -408,8 +421,13 @@
 
 .bd-group__rows {
   margin: 4px 0 2px;
-  padding: 0;
-  list-style: none;
+}
+
+/* A rule between seeds, so the four of each read as a group. */
+.bd-teams .is-break {
+  margin-top: 3px;
+  padding-top: 3px;
+  border-top: 1px solid var(--line);
 }
 
 .bd-team {
@@ -478,8 +496,22 @@
   color: var(--led);
 }
 
-.bd-team:hover {
-  background: rgba(255, 240, 220, 0.04);
+/* No box in the teams panel: tabs lift to bone like the regions, rows tint with a bone edge. */
+.bd-board .bd-filters__tab:is(:hover, :focus-visible) {
+  outline: 0;
+  color: var(--bone);
+}
+
+.bd-board .bd-team:is(:hover, :focus-visible) {
+  outline: 0;
+}
+
+.bd-board .bd-team:not(.is-live):is(:hover, :focus-visible) {
+  background: rgba(255, 240, 220, 0.06);
+}
+
+.bd-board .bd-team:focus-visible:not(.is-live) {
+  border-left-color: var(--bone);
 }
 
 /* The middle: the host menu and the bid overlay over the wall. */

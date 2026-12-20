@@ -967,8 +967,28 @@
   text-decoration: none;
 }
 
+.lit-nav__dl {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #8a7a72;
+}
+
+.lit-nav__dl button {
+  padding: 12px 4px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: #4a3a36;
+  font: inherit;
+  cursor: pointer;
+}
+
 .lit-nav a:hover,
-.lit-nav a:focus-visible {
+.lit-nav a:focus-visible,
+.lit-nav__dl button:hover,
+.lit-nav__dl button:focus-visible {
   color: #140c0c;
   border-bottom-color: #b8281e;
   outline: none;

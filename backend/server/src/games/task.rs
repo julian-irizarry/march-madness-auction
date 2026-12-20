@@ -68,6 +68,8 @@ pub(super) struct Task {
     events: broadcast::Sender<Outbound>,
     /// After a failed write, the clock waits until this before trying again.
     hold_until: Millis,
+    /// Past this many events only the clock may add more, so spam can't grow a game.
+    max_events: u64,
 }
 
 impl Task {
@@ -77,6 +79,7 @@ impl Task {
         store: Store,
         clock: Clock,
         shutdown: watch::Receiver<bool>,
+        max_events: u64,
     ) -> Handle {
         let (tx, rx) = mpsc::channel(MAILBOX);
         let task = Task {
@@ -91,6 +94,7 @@ impl Task {
             clock,
             events: broadcast::channel(BROADCAST).0,
             hold_until: 0,
+            max_events,
         };
         tokio::spawn(task.run(rx, shutdown));
         Handle { tx }
@@ -176,6 +180,9 @@ impl Task {
     }
 
     async fn command(&mut self, actor: Actor, command: Command) -> Result<Option<u64>, Failure> {
+        if actor != Actor::Server {
+            self.room()?;
+        }
         let at = self.clock.now();
         let events = self
             .game
@@ -189,6 +196,7 @@ impl Task {
     }
 
     async fn join(&mut self, name: String) -> Result<Joined, Failure> {
+        self.room()?;
         let at = self.clock.now();
         let command = Command::Join { name };
         let events = self
@@ -206,6 +214,14 @@ impl Task {
         self.commit(at, &events, Some((&token.hash(), player)))
             .await?;
         Ok(Joined { player, token })
+    }
+
+    fn room(&self) -> Result<(), Failure> {
+        if self.seq < self.max_events {
+            return Ok(());
+        }
+        warn!(game = %self.code, events = self.seq, "event cap reached");
+        Err(Failure::Busy)
     }
 
     /// Saves events, then applies and broadcasts them. A failed save changes nothing.

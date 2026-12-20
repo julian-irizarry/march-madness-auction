@@ -20,6 +20,8 @@ use crate::protocol::{ClientMessage, ServerMessage, View};
 use crate::seasons::SeasonUpdate;
 
 const MAX_MESSAGE: usize = 4 * 1024;
+/// Each socket reserves this up front; the default 128 KiB times thousands of sockets is the pod's memory.
+const READ_BUFFER: usize = 8 * 1024;
 const PING_EVERY: Duration = Duration::from_secs(30);
 /// Messages refused for rate in a row before the socket is closed.
 const MAX_STRIKES: u32 = 50;
@@ -54,6 +56,7 @@ pub async fn upgrade(
     let mut res = ws
         .max_message_size(MAX_MESSAGE)
         .max_frame_size(MAX_MESSAGE)
+        .read_buffer_size(READ_BUFFER)
         .on_upgrade(move |socket| async move {
             let _guard = guard;
             let bucket = Bucket::full(app.limits.socket_burst, app.clock.now());

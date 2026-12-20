@@ -17,6 +17,7 @@ use tracing::{error, info, warn};
 
 use crate::clock::Clock;
 use crate::code::{GameCode, Token};
+use crate::limits::GameCaps;
 use crate::protocol::View;
 use crate::store::{Store, StoredGame};
 use task::{Handle, Msg, Task};
@@ -58,7 +59,7 @@ pub struct Games {
     store: Store,
     clock: Clock,
     shutdown: watch::Receiver<bool>,
-    max_live: usize,
+    caps: GameCaps,
     live: Mutex<HashMap<GameCode, Handle>>,
     drafted: Mutex<HashMap<GameCode, View>>,
 }
@@ -76,13 +77,13 @@ impl Games {
         store: Store,
         clock: Clock,
         shutdown: watch::Receiver<bool>,
-        max_live: usize,
+        caps: GameCaps,
     ) -> Self {
         Games {
             store,
             clock,
             shutdown,
-            max_live,
+            caps,
             live: Mutex::new(HashMap::new()),
             drafted: Mutex::new(HashMap::new()),
         }
@@ -95,8 +96,19 @@ impl Games {
         field: Field,
         created: Event,
     ) -> Result<(GameCode, Token), Failure> {
-        if self.live_count() >= self.max_live || *self.shutdown.borrow() {
+        if self.live_count() >= self.caps.live || *self.shutdown.borrow() {
             return Err(Failure::Busy);
+        }
+        match self.store.count_lobbies().await {
+            Ok(n) if n >= self.caps.lobbies => {
+                warn!(lobbies = n, "lobby cap reached");
+                return Err(Failure::Busy);
+            }
+            Ok(_) => {}
+            Err(e) => {
+                error!(error = %e, "can't count lobbies");
+                return Err(Failure::Storage);
+            }
         }
         let game = Game::from_created(&created).ok_or(Failure::Storage)?;
         let token = Token::new();
@@ -122,6 +134,7 @@ impl Games {
                         self.store.clone(),
                         self.clock.clone(),
                         self.shutdown.clone(),
+                        self.caps.events,
                     );
                     self.live.lock().unwrap().insert(code.clone(), handle);
                     return Ok((code, token));
@@ -284,7 +297,7 @@ impl Games {
         if let Some(h) = live.get(code) {
             return Ok(Found::Live(h.clone()));
         }
-        if live.len() >= self.max_live {
+        if live.len() >= self.caps.live {
             return Err(Failure::Busy);
         }
         let handle = Task::spawn(
@@ -293,6 +306,7 @@ impl Games {
             self.store.clone(),
             self.clock.clone(),
             self.shutdown.clone(),
+            self.caps.events,
         );
         live.insert(code.clone(), handle.clone());
         Ok(Found::Live(handle))

@@ -1,4 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
+
+/** After the price moves, BID waits this long, so a click aimed at the old price can't land on the new one. */
+const HOLD_MS = 700;
 
 interface BidProps {
   currentHighestBid: number;
@@ -15,6 +18,10 @@ function Bid(props: BidProps) {
   const [bid, setBid] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState("");
+  const [held, setHeld] = useState(false);
+  // Whether the amount is the user's own, kept while it still beats the high bid.
+  const typed = useRef(false);
+  const first = useRef(true);
   const minimumBid = props.currentHighestBid + 1;
   const auctionDisabled = Boolean(props.disabled);
   const insufficientBalance = !auctionDisabled && props.balance < minimumBid;
@@ -23,14 +30,28 @@ function Bid(props: BidProps) {
   const effectiveBid = hasBidValue ? parsedBid : minimumBid;
 
   useEffect(() => {
-    setBid(Math.max(0, props.currentHighestBid + 1).toString());
+    const high = props.currentHighestBid;
+    setBid((current) => {
+      const mine = parseInt(current, 10);
+      if (typed.current && mine > high) return current;
+      typed.current = false;
+      return Math.max(0, high + 1).toString();
+    });
     setError("");
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    setHeld(true);
+    const t = setTimeout(() => setHeld(false), HOLD_MS);
+    return () => clearTimeout(t);
   }, [props.currentHighestBid]);
 
   const formatCurrency = (value: number) =>
     `$${Math.max(0, Math.round(value)).toLocaleString()}`;
 
   const handleBidChange = (value: string) => {
+    typed.current = true;
     if (value === "") {
       setBid("");
       return;
@@ -42,7 +63,7 @@ function Bid(props: BidProps) {
 
   const handleSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
-    if (isSubmitting || auctionDisabled) return;
+    if (isSubmitting || auctionDisabled || held) return;
 
     const bidNumber = parseInt(bid, 10);
     if (isNaN(bidNumber)) {
@@ -64,12 +85,17 @@ function Bid(props: BidProps) {
   };
 
   return (
-    <form className="bid-panel-controls" onSubmit={handleSubmit}>
+    <form
+      className={`bid-panel-controls${held ? " is-raised" : ""}`}
+      onSubmit={handleSubmit}
+    >
       <div className="bid-panel-controls__mainline">
         <button
           type="submit"
           className="bid-panel-controls__submit"
-          disabled={isSubmitting || auctionDisabled || insufficientBalance}
+          disabled={
+            held || isSubmitting || auctionDisabled || insufficientBalance
+          }
         >
           {isSubmitting
             ? "Submitting..."
@@ -103,11 +129,13 @@ function Bid(props: BidProps) {
         >
           {error
             ? error
-            : auctionDisabled
-              ? "Waiting for the next team"
-              : insufficientBalance
-                ? `Need ${formatCurrency(minimumBid)} to enter`
-                : `Minimum ${formatCurrency(minimumBid)}`}
+            : held && !auctionDisabled
+              ? `New high bid ${formatCurrency(props.currentHighestBid)}`
+              : auctionDisabled
+                ? "Waiting for the next team"
+                : insufficientBalance
+                  ? `Need ${formatCurrency(minimumBid)} to enter`
+                  : `Minimum ${formatCurrency(minimumBid)}`}
         </span>
       </div>
     </form>

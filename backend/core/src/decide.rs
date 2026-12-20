@@ -56,6 +56,9 @@ impl Game {
                 if !settings.is_valid() || usize::from(settings.max_players) < self.players.len() {
                     return Err(Reject::BadSettings);
                 }
+                if *settings == self.settings {
+                    return Ok(vec![]);
+                }
                 Ok(vec![Event::Configured {
                     settings: settings.clone(),
                 }])
