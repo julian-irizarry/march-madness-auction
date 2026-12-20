@@ -14,7 +14,7 @@ use mma_core::{Game, Millis, PlayerId, Reject, standings};
 use mma_tournament::Match;
 
 use crate::App;
-use crate::code::{GameCode, Token, hash_token, looks_like_token};
+use crate::code::{GameCode, hash_token, looks_like_token};
 use crate::config::Config;
 use crate::games::Failure;
 use crate::protocol::{
@@ -24,8 +24,15 @@ use crate::protocol::{
 use crate::seasons::YEARS;
 
 const COOKIE_NAME: &str = "mma";
-const COOKIE_DAYS: u32 = 14;
+// Long enough for a season, from the draft to the title game, without a visit; each visit renews it.
+const COOKIE_DAYS: u32 = 60;
 const MAX_BODY: usize = 8 * 1024;
+
+/// A seat this request's cookie proves, and the cookie's token to renew it with.
+pub(crate) struct Session {
+    pub player: PlayerId,
+    token: String,
+}
 
 pub fn api(app: App) -> Router {
     use axum::extract::DefaultBodyLimit;
@@ -166,7 +173,7 @@ impl App {
     }
 
     /// The player this request's cookie belongs to in `code`, if any.
-    pub(crate) async fn session(&self, code: &GameCode, headers: &HeaderMap) -> Option<PlayerId> {
+    pub(crate) async fn session(&self, code: &GameCode, headers: &HeaderMap) -> Option<Session> {
         let token = headers
             .get_all(COOKIE)
             .iter()
@@ -175,24 +182,33 @@ impl App {
             .filter_map(|c| c.trim().split_once('='))
             .find(|(name, value)| *name == COOKIE_NAME && looks_like_token(value))?
             .1;
-        self.store
+        let player = self
+            .store
             .session(code, &hash_token(token))
             .await
             .ok()
-            .flatten()
+            .flatten()?;
+        Some(Session {
+            player,
+            token: token.to_string(),
+        })
     }
 
-    fn cookie(&self, code: &GameCode, token: &Token) -> String {
+    fn cookie(&self, code: &GameCode, token: &str) -> String {
         let secure = if self.config.cookie_secure {
             "; Secure"
         } else {
             ""
         };
         format!(
-            "{COOKIE_NAME}={}; Path=/api/games/{code}; Max-Age={}; HttpOnly; SameSite=Strict{secure}",
-            token.as_str(),
+            "{COOKIE_NAME}={token}; Path=/api/games/{code}; Max-Age={}; HttpOnly; SameSite=Strict{secure}",
             COOKIE_DAYS * 24 * 60 * 60,
         )
+    }
+
+    /// The session's own cookie again with a fresh lifetime, so a seat lasts while it's visited.
+    pub(crate) fn renew(&self, code: &GameCode, session: Option<&Session>) -> Option<HeaderValue> {
+        session.and_then(|s| HeaderValue::from_str(&self.cookie(code, &s.token)).ok())
     }
 
     /// A game as clients see it, with standings from the latest results.
@@ -298,7 +314,7 @@ async fn create(
     )
     .map_err(ApiError::Rejected)?;
     let (code, token) = app.games.create(t.year, field, created).await?;
-    let cookie = app.cookie(&code, &token);
+    let cookie = app.cookie(&code, token.as_str());
     Ok((
         StatusCode::CREATED,
         AppendHeaders([(SET_COOKIE, cookie)]),
@@ -318,12 +334,19 @@ async fn join(
     Json(body): Json<JoinBody>,
 ) -> Result<Response, ApiError> {
     let code = GameCode::parse(&code).ok_or(ApiError::NotFound)?;
-    if let Some(player) = app.session(&code, &headers).await {
-        return Ok(Json(Seat { code, player }).into_response());
+    if let Some(session) = app.session(&code, &headers).await {
+        let renewed = app.renew(&code, Some(&session));
+        let mut res = Json(Seat {
+            code,
+            player: session.player,
+        })
+        .into_response();
+        res.headers_mut().extend(renewed.map(|c| (SET_COOKIE, c)));
+        return Ok(res);
     }
     app.limit(&app.limits.join, ip)?;
     let joined = app.games.join(&code, &body.name).await?;
-    let cookie = app.cookie(&code, &joined.token);
+    let cookie = app.cookie(&code, joined.token.as_str());
     Ok((
         StatusCode::CREATED,
         AppendHeaders([(SET_COOKIE, cookie)]),
@@ -345,14 +368,19 @@ async fn game(
     app.limit(&app.limits.read, ip)?;
     let code = GameCode::parse(&code).ok_or(ApiError::NotFound)?;
     let view = app.games.view(&code).await?;
-    let you = app.session(&code, &headers).await;
-    let body = app.snapshot(&view, you).await;
-    Ok((
+    let session = app.session(&code, &headers).await;
+    let body = app
+        .snapshot(&view, session.as_ref().map(|s| s.player))
+        .await;
+    let mut res = (
         [(
             axum::http::header::CONTENT_TYPE,
             HeaderValue::from_static("application/json"),
         )],
         body,
     )
-        .into_response())
+        .into_response();
+    res.headers_mut()
+        .extend(app.renew(&code, session.as_ref()).map(|c| (SET_COOKIE, c)));
+    Ok(res)
 }

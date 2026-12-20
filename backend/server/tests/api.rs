@@ -542,3 +542,67 @@ async fn the_poller_saves_what_the_source_publishes() {
         .expect("the poller stops with the server")
         .unwrap();
 }
+
+#[tokio::test]
+async fn every_visit_renews_the_seat_cookie() {
+    use tokio_tungstenite::tungstenite::client::IntoClientRequest;
+
+    let db = TempDb::new();
+    let clock = Clock::manual(before_tipoff());
+    let server = Server::start(db.path(), &clock).await;
+    let host = server.create("Priya").await;
+    let path = format!("/api/games/{}", host.code);
+    let renewed = |headers: &reqwest::header::HeaderMap| {
+        headers
+            .get("set-cookie")
+            .map(|v| v.to_str().unwrap().to_string())
+    };
+    let fresh = |cookie: Option<String>| {
+        let cookie = cookie.expect("a renewed cookie");
+        assert!(cookie.starts_with(&format!("{};", host.cookie)), "{cookie}");
+        assert!(cookie.contains("Max-Age=5184000"), "{cookie}");
+        assert!(cookie.contains(&format!("Path={path}")), "{cookie}");
+    };
+
+    // Opening the game, as Continue does.
+    let res = server
+        .http
+        .get(server.url(&path))
+        .header("cookie", &host.cookie)
+        .send()
+        .await
+        .unwrap();
+    fresh(renewed(res.headers()));
+
+    // Joining again.
+    let res = server
+        .post(&format!("{path}/join"), json!({ "name": "Priya" }))
+        .header("cookie", &host.cookie)
+        .send()
+        .await
+        .unwrap();
+    fresh(renewed(res.headers()));
+
+    // The socket's handshake.
+    let mut req = format!(
+        "ws://{}{path}/ws",
+        server.url("").trim_start_matches("http://")
+    )
+    .into_client_request()
+    .unwrap();
+    req.headers_mut()
+        .insert("origin", server.origin().parse().unwrap());
+    req.headers_mut()
+        .insert("cookie", host.cookie.parse().unwrap());
+    let (_ws, res) = tokio_tungstenite::connect_async(req).await.unwrap();
+    let cookie = res
+        .headers()
+        .get("set-cookie")
+        .map(|v| v.to_str().unwrap().to_string());
+    fresh(cookie);
+
+    // A stranger's visit sets nothing.
+    let res = server.http.get(server.url(&path)).send().await.unwrap();
+    assert_eq!(renewed(res.headers()), None);
+    server.stop().await;
+}
