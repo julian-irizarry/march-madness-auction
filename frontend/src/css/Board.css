@@ -463,8 +463,22 @@
   color: var(--led);
 }
 
-.bd-team:hover {
-  background: rgba(255, 240, 220, 0.04);
+/* No box in the teams panel: tabs lift to bone like the regions, rows tint with a bone edge. */
+.bd-board .bd-filters__tab:is(:hover, :focus-visible) {
+  outline: 0;
+  color: var(--bone);
+}
+
+.bd-board .bd-team:is(:hover, :focus-visible) {
+  outline: 0;
+}
+
+.bd-board .bd-team:not(.is-live):is(:hover, :focus-visible) {
+  background: rgba(255, 240, 220, 0.06);
+}
+
+.bd-board .bd-team:focus-visible:not(.is-live) {
+  border-left-color: var(--bone);
 }
 
 /* The middle: the host menu and the bid overlay over the wall. */

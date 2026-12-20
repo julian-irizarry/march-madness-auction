@@ -387,7 +387,7 @@ function Teams(props: Props & { onPick: (e: BoardEntry) => void }) {
             type="button"
             role="tab"
             aria-selected={filter === f}
-            className={`bd-filters__tab bd-glint${filter === f ? " is-on" : ""}`}
+            className={`bd-filters__tab${filter === f ? " is-on" : ""}`}
             onClick={() => setFilter(f)}
           >
             {f === "available" ? "OPEN" : f.toUpperCase()}{" "}
@@ -407,7 +407,7 @@ function Teams(props: Props & { onPick: (e: BoardEntry) => void }) {
             >
               <button
                 type="button"
-                className={`bd-team bd-glint is-${e.status}`}
+                className={`bd-team is-${e.status}`}
                 onClick={() => props.onPick(e)}
               >
                 <span className="bd-team__seed">
