@@ -55,6 +55,10 @@ create table matches (
 pragma user_version = 1;
 ";
 
+/// A hard size limit, as the volume's requested size isn't enforced: 1 GiB in 4 KiB pages.
+/// Writes past it fail, so the lobby and event caps should be hit long before.
+const MAX_PAGES: u32 = 262_144;
+
 #[derive(Debug)]
 pub enum StoreError {
     Sql(sqlx::Error),
@@ -114,7 +118,8 @@ impl Store {
             .journal_mode(SqliteJournalMode::Wal)
             .synchronous(SqliteSynchronous::Normal)
             .foreign_keys(true)
-            .busy_timeout(Duration::from_secs(5));
+            .busy_timeout(Duration::from_secs(5))
+            .pragma("max_page_count", MAX_PAGES.to_string());
         let pool = SqlitePoolOptions::new()
             .max_connections(4)
             .connect_with(options)
@@ -311,6 +316,13 @@ impl Store {
     }
 
     /// Deletes lobbies nobody has touched since `before`, with everything they own.
+    pub async fn count_lobbies(&self) -> StoreResult<u64> {
+        let (n,): (i64,) = sqlx::query_as("select count(*) from games where phase = 'lobby'")
+            .fetch_one(&self.pool)
+            .await?;
+        Ok(n as u64)
+    }
+
     pub async fn delete_stale_lobbies(&self, before: Millis) -> StoreResult<u64> {
         let deleted = sqlx::query("delete from games where phase = 'lobby' and updated_at < ?")
             .bind(before)

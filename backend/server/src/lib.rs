@@ -74,7 +74,7 @@ impl App {
             store.clone(),
             clock.clone(),
             shutdown.subscribe(),
-            limits.live_games,
+            limits.games,
         );
         let seasons = Seasons::new(store.clone(), clock.clone(), config.season);
         let app = App(Arc::new(Inner {

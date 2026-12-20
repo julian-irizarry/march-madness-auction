@@ -489,6 +489,42 @@ async fn a_flooding_socket_is_slowed_then_closed() {
     server.stop().await;
 }
 
+#[tokio::test]
+async fn a_game_at_its_event_cap_refuses_players_but_the_clock_runs() {
+    let db = TempDb::new();
+    let clock = Clock::manual(before_tipoff());
+    let mut limits = Limits::default();
+    // Created, joined, then the start's two events.
+    limits.games.events = 4;
+    let server = Server::start_with(db.path(), &clock, limits).await;
+    let (_, _, mut h, mut g) = lobby(&server).await;
+    let lot = start(&mut h, &mut g).await;
+    g.send(json!({ "req": 2, "cmd": "bid", "lot": lot, "amount": 1 }))
+        .await;
+    assert_eq!(g.reply(2).await["error"], "unavailable");
+    clock.advance(OPEN_CLOCK);
+    assert_eq!(g.event("lot_unsold").await["lot"], lot);
+    server.stop().await;
+}
+
+#[tokio::test]
+async fn new_games_stop_at_the_lobby_cap() {
+    let db = TempDb::new();
+    let clock = Clock::manual(before_tipoff());
+    let mut limits = Limits::default();
+    limits.games.lobbies = 2;
+    let server = Server::start_with(db.path(), &clock, limits).await;
+    server.create("Priya").await;
+    server.create("Dev").await;
+    let res = server
+        .post("/api/games", json!({ "name": "Tasha" }))
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(res.status(), 503);
+    server.stop().await;
+}
+
 struct Fake(Arc<Mutex<Vec<Match>>>);
 
 impl Source for Fake {
