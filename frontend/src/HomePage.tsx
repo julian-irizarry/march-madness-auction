@@ -19,21 +19,36 @@ import { useReducedMotion, useSound, useStage } from "./home/hooks";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
-type Screen = "menu" | "host" | "join" | "saves" | "how";
+type Screen = "menu" | "play" | "host" | "join" | "saves" | "how";
 
-const MENU: { id: Exclude<Screen, "menu">; label: string }[] = [
-  { id: "host", label: "HOST A GAME" },
-  { id: "join", label: "JOIN A GAME" },
+const MENU: { id: "play" | "saves" | "how"; label: string }[] = [
+  { id: "play", label: "PLAY" },
   { id: "saves", label: "CONTINUE" },
   { id: "how", label: "HOW TO PLAY" },
 ];
 
+const CARDS: { id: "host" | "join"; title: string; line: string }[] = [
+  { id: "host", title: "HOST A LOBBY", line: "START ONE. SHARE THE CODE." },
+  { id: "join", title: "JOIN A LOBBY", line: "GOT A CODE? TAKE A SEAT." },
+];
+
 const CHANNEL: Record<Screen, string> = {
   menu: "CH 01",
-  host: "CH 02 NEW GAME",
-  join: "CH 03 JOIN",
-  saves: "CH 04 TAPES",
-  how: "CH 05 RULES",
+  play: "CH 02 PLAY",
+  host: "CH 02 HOST",
+  join: "CH 02 JOIN",
+  saves: "CH 03 CONTINUE",
+  how: "CH 04 RULES",
+};
+
+// Where BACK and Escape lead from each screen.
+const PARENT: Record<Screen, Screen> = {
+  menu: "menu",
+  play: "menu",
+  host: "play",
+  join: "play",
+  saves: "menu",
+  how: "menu",
 };
 
 const RULES = [
@@ -57,15 +72,14 @@ function describeTape(code: string, s: Snapshot): Tape {
   const game = s.game;
   const players = Object.values(game.players);
   const me = s.you === null ? null : game.players[s.you];
-  const tag = game.practice ? "PRACTICE · " : "";
+  const tag = game.practice ? " · PRACTICE" : "";
   switch (game.phase.phase) {
     case "lobby":
       return {
         code,
-        status: "LOBBY",
+        status: "LOBBY" + tag,
         live: false,
         detail:
-          tag +
           `${players.length} WAITING` +
           (s.you === game.host ? " · YOU HOST" : ""),
         progress: 0,
@@ -74,10 +88,9 @@ function describeTape(code: string, s: Snapshot): Tape {
       const sold = players.reduce((n, p) => n + p.won.length, 0);
       return {
         code,
-        status: "LIVE",
+        status: "LIVE" + tag,
         live: true,
         detail:
-          tag +
           `${sold} OF ${game.lots.length} SOLD` +
           (me ? ` · $${me.balance} LEFT` : ""),
         progress: sold / Math.max(1, game.lots.length),
@@ -87,13 +100,12 @@ function describeTape(code: string, s: Snapshot): Tape {
       const rank = s.standings.findIndex((p) => p.player === s.you);
       return {
         code,
-        status: "FINAL",
+        status: "FINAL" + tag,
         live: false,
         detail:
-          tag +
-          (rank < 0
+          rank < 0
             ? plural(players.length, "PLAYER")
-            : `#${rank + 1} OF ${players.length} · ${plural(s.standings[rank].points, "PT")}`),
+            : `#${rank + 1} OF ${players.length} · ${plural(s.standings[rank].points, "PT")}`,
         progress: 1,
       };
     }
@@ -137,17 +149,20 @@ const HomePage = () => {
   const [screen, setScreen] = useState<Screen>("menu");
   const [tuning, setTuning] = useState(false);
   const [sel, setSel] = useState(0);
+  const [card, setCard] = useState(0);
   const [season, setSeason] = useState<SeasonInfo | null>(null);
   const [codes] = useState(recentGames);
   const [tapes, setTapes] = useState<Record<string, Tape>>({});
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
+  const [lookup, setLookup] = useState("");
   const [codeFocus, setCodeFocus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [confirm, setConfirm] = useState(false);
 
   const menuRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tuneTimer = useRef<number | undefined>(undefined);
   const lastScreen = useRef<Screen>("menu");
 
@@ -170,13 +185,17 @@ const HomePage = () => {
 
   useEffect(() => () => window.clearTimeout(tuneTimer.current), []);
 
-  // Back on the menu, keyboard focus returns to the item it left from.
+  // Arriving on the menu or the cards, keyboard focus goes to the one picked last.
   useEffect(() => {
-    if (screen === "menu" && lastScreen.current !== "menu") {
-      menuRefs.current[sel]?.focus();
+    if (screen !== lastScreen.current) {
+      if (screen === "menu") {
+        menuRefs.current[sel]?.focus();
+      } else if (screen === "play") {
+        cardRefs.current[card]?.focus();
+      }
     }
     lastScreen.current = screen;
-  }, [screen, sel]);
+  }, [screen, sel, card]);
 
   const go = (next: Screen) => {
     window.clearTimeout(tuneTimer.current);
@@ -197,20 +216,37 @@ const HomePage = () => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (e.key === "Escape" && screen !== "menu") {
-        go("menu");
+        go(PARENT[screen]);
         return;
       }
-      if (screen !== "menu" || tag === "INPUT") {
+      if (tag === "INPUT") {
         return;
       }
-      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-        const next = (sel + (e.key === "ArrowDown" ? 1 : 3)) % 4;
-        setSel(next);
-        menuRefs.current[next]?.focus();
-        e.preventDefault();
-      } else if (e.key === "Enter" && tag !== "BUTTON" && tag !== "A") {
-        go(MENU[sel].id);
-        e.preventDefault();
+      const arrow = ["ArrowDown", "ArrowUp", "ArrowLeft", "ArrowRight"].indexOf(
+        e.key,
+      );
+      const pick = e.key === "Enter" && tag !== "BUTTON" && tag !== "A";
+      if (screen === "menu") {
+        if (arrow === 0 || arrow === 1) {
+          const next =
+            (sel + (arrow === 0 ? 1 : MENU.length - 1)) % MENU.length;
+          setSel(next);
+          menuRefs.current[next]?.focus();
+          e.preventDefault();
+        } else if (pick) {
+          go(MENU[sel].id);
+          e.preventDefault();
+        }
+      } else if (screen === "play") {
+        if (arrow >= 0) {
+          const next = 1 - card;
+          setCard(next);
+          cardRefs.current[next]?.focus();
+          e.preventDefault();
+        } else if (pick) {
+          go(CARDS[card].id);
+          e.preventDefault();
+        }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -241,8 +277,10 @@ const HomePage = () => {
     return n;
   };
 
-  const gameCode = () => {
-    const c = normalizeCode(code);
+  const gameCode = () => checkCode(code);
+
+  const checkCode = (raw: string) => {
+    const c = normalizeCode(raw);
     if (!isGameCode(c)) {
       setError("A game code is six letters and numbers.");
       return null;
@@ -277,12 +315,13 @@ const HomePage = () => {
     }
   };
 
-  const watch = () => {
-    const c = gameCode();
+  const lookUp = (e: FormEvent) => {
+    e.preventDefault();
+    const c = checkCode(lookup);
     if (c) {
       void attempt(async () => {
         await api.game(c);
-        navigate(`/game/${c}`);
+        open(c);
       });
     }
   };
@@ -300,7 +339,7 @@ const HomePage = () => {
     <button
       type="button"
       className="home-btn home-btn--ghost"
-      onClick={() => go("menu")}
+      onClick={() => go(PARENT[screen])}
     >
       BACK
     </button>
@@ -364,6 +403,36 @@ const HomePage = () => {
                     ))}
                   </nav>
                   <p className="home-screen__foot home-glow">{status.line}</p>
+                </>
+              )}
+
+              {screen === "play" && (
+                <>
+                  <nav aria-label="Play" className="home-cards">
+                    {CARDS.map((c, i) => (
+                      <button
+                        key={c.id}
+                        ref={(el) => {
+                          cardRefs.current[i] = el;
+                        }}
+                        type="button"
+                        className={`home-card${card === i ? " is-on" : ""}`}
+                        onMouseEnter={() => setCard(i)}
+                        onFocus={() => setCard(i)}
+                        onClick={() => go(c.id)}
+                      >
+                        <span className="home-card__title">{c.title}</span>
+                        <span className="home-card__line">{c.line}</span>
+                      </button>
+                    ))}
+                  </nav>
+                  <p className="home-note">
+                    {closed && season?.practice != null
+                      ? `NO ${season.year} BRACKET YET. HOSTS CAN PRACTICE ON ${season.practice}.`
+                      : (closed ??
+                        `${season?.year ?? ""} BRACKET · $${BUDGET} EACH`.trim())}
+                  </p>
+                  <div className="home-actions">{back}</div>
                 </>
               )}
 
@@ -494,14 +563,6 @@ const HomePage = () => {
                     <button type="submit" className="home-btn" disabled={busy}>
                       JOIN
                     </button>
-                    <button
-                      type="button"
-                      className="home-btn home-btn--ghost"
-                      disabled={busy}
-                      onClick={watch}
-                    >
-                      WATCH
-                    </button>
                     {back}
                   </div>
                 </form>
@@ -511,7 +572,7 @@ const HomePage = () => {
                 <>
                   {codes.length === 0 ? (
                     <p className="home-note">
-                      NO TAPES YET. HOST OR JOIN A GAME AND IT SHOWS UP HERE.
+                      NOTHING YET. HOST OR JOIN A LOBBY AND IT SHOWS UP HERE.
                     </p>
                   ) : (
                     <ul className="home-tapes">
@@ -554,7 +615,36 @@ const HomePage = () => {
                       })}
                     </ul>
                   )}
-                  <div className="home-actions">{back}</div>
+                  {alert}
+                  <form className="home-lookup" onSubmit={lookUp}>
+                    <label htmlFor="home-lookup" className="home-label">
+                      LOOK UP A CODE
+                    </label>
+                    <div className="home-actions">
+                      <input
+                        id="home-lookup"
+                        className="home-name home-lookup__input"
+                        type="text"
+                        maxLength={6}
+                        placeholder="K7P2QX"
+                        autoComplete="off"
+                        autoCapitalize="characters"
+                        spellCheck={false}
+                        value={lookup}
+                        onChange={(e) =>
+                          setLookup(e.target.value.replace(/\s/g, ""))
+                        }
+                      />
+                      <button
+                        type="submit"
+                        className="home-btn"
+                        disabled={busy}
+                      >
+                        OPEN
+                      </button>
+                      {back}
+                    </div>
+                  </form>
                 </>
               )}
 
@@ -588,7 +678,7 @@ const HomePage = () => {
           style={{ top: 255 }}
           aria-label="Next menu item"
           onClick={() => {
-            setSel((sel + 1) % 4);
+            setSel((sel + 1) % MENU.length);
             if (screen !== "menu") {
               go("menu");
             }

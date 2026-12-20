@@ -78,6 +78,12 @@ function lobby(code: string) {
   };
 }
 
+// PLAY, then one of its two cards.
+async function pick(card: RegExp) {
+  fireEvent.click(await screen.findByRole("button", { name: /^play$/i }));
+  fireEvent.click(await screen.findByRole("button", { name: card }));
+}
+
 describe("HomePage", () => {
   beforeAll(() => {
     // jsdom has no canvas; the scene simply doesn't draw.
@@ -102,7 +108,7 @@ describe("HomePage", () => {
     expect(
       await screen.findByText("2027 BRACKET IN 85 DAYS"),
     ).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /host a game/i }));
+    await pick(/host a lobby/i);
     expect(
       await screen.findByText(/bracket isn't out yet/i),
     ).toBeInTheDocument();
@@ -119,7 +125,7 @@ describe("HomePage", () => {
     render(<HomePage />);
 
     expect(await screen.findByText("TIP-OFF IN 3 DAYS")).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /host a game/i }));
+    await pick(/host a lobby/i);
     fireEvent.change(await screen.findByLabelText(/enter your name/i), {
       target: { value: "Ryan" },
     });
@@ -145,9 +151,7 @@ describe("HomePage", () => {
     });
     render(<HomePage />);
 
-    fireEvent.click(
-      await screen.findByRole("button", { name: /host a game/i }),
-    );
+    await pick(/host a lobby/i);
     fireEvent.click(
       await screen.findByRole("button", { name: /practice on the 2026/i }),
     );
@@ -184,7 +188,7 @@ describe("HomePage", () => {
     });
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /join a game/i }));
+    await pick(/join a lobby/i);
     fireEvent.change(await screen.findByLabelText(/game code/i), {
       target: { value: "k7p2qx" },
     });
@@ -206,17 +210,37 @@ describe("HomePage", () => {
     serve({ "/api/season": { body: OPEN } });
     render(<HomePage />);
 
-    fireEvent.click(screen.getByRole("button", { name: /join a game/i }));
-    fireEvent.change(await screen.findByLabelText(/game code/i), {
+    fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+    fireEvent.change(await screen.findByLabelText(/look up a code/i), {
       target: { value: "BAD1" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /^watch$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^open$/i }));
 
     expect(screen.getByRole("alert")).toHaveTextContent(/six letters/i);
     expect(globalThis.fetch).not.toHaveBeenCalledWith(
       expect.stringContaining("/api/games"),
       expect.anything(),
     );
+  });
+
+  it("looks up a game by code and keeps it", async () => {
+    serve({
+      "/api/season": { body: OPEN },
+      "/api/games/K7P2QX": { body: lobby("K7P2QX") },
+    });
+    render(<HomePage />);
+
+    fireEvent.click(screen.getByRole("button", { name: /continue/i }));
+    expect(await screen.findByText(/nothing yet/i)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(/look up a code/i), {
+      target: { value: "k7p2qx" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /^open$/i }));
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/game/K7P2QX");
+    });
+    expect(JSON.parse(localStorage.getItem("mma:games")!)).toEqual(["K7P2QX"]);
   });
 
   it("offers a way back to games this browser joined", async () => {
@@ -238,14 +262,30 @@ describe("HomePage", () => {
     render(<HomePage />);
 
     fireEvent.keyDown(window, { key: "ArrowDown" });
-    expect(screen.getByRole("button", { name: /join a game/i })).toHaveFocus();
+    expect(screen.getByRole("button", { name: /continue/i })).toHaveFocus();
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(screen.getByRole("button", { name: /^play$/i })).toHaveFocus();
+    fireEvent.keyDown(document.body, { key: "Enter" });
+    const join = async () =>
+      screen.findByRole("button", { name: /join a lobby/i });
+    await waitFor(async () => {
+      expect(
+        await screen.findByRole("button", { name: /host a lobby/i }),
+      ).toHaveFocus();
+    });
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(await join()).toHaveFocus();
     fireEvent.keyDown(document.body, { key: "Enter" });
     expect(await screen.findByLabelText(/game code/i)).toBeInTheDocument();
+
+    // Escape steps back one screen at a time.
     fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(async () => {
+      expect(await join()).toHaveFocus();
+    });
+    fireEvent.keyDown(document.body, { key: "Escape" });
     await waitFor(() => {
-      expect(
-        screen.getByRole("button", { name: /join a game/i }),
-      ).toHaveFocus();
+      expect(screen.getByRole("button", { name: /^play$/i })).toHaveFocus();
     });
   });
 
@@ -287,12 +327,12 @@ describe("HomePage", () => {
     serve({ "/api/season": { body: OPEN } });
     render(<HomePage />);
 
-    const join = screen.getByRole("button", { name: /join a game/i });
-    fireEvent.mouseEnter(join);
-    expect(join).toHaveClass("is-on");
+    const saves = screen.getByRole("button", { name: /continue/i });
+    fireEvent.mouseEnter(saves);
+    expect(saves).toHaveClass("is-on");
     fireEvent.keyDown(window, { key: "ArrowDown" });
-    expect(join).not.toHaveClass("is-on");
-    expect(screen.getByRole("button", { name: /continue/i })).toHaveClass(
+    expect(saves).not.toHaveClass("is-on");
+    expect(screen.getByRole("button", { name: /how to play/i })).toHaveClass(
       "is-on",
     );
   });
