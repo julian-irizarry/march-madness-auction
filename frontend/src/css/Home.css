@@ -144,7 +144,7 @@
 }
 
 .home-label {
-  margin-top: 18px;
+  margin: 18px 0 0;
   font-size: 30px;
   line-height: 36px;
   letter-spacing: 3px;
@@ -183,21 +183,6 @@
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
-}
-
-.home-code__box {
-  height: 72px;
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #0a0404;
-  border: 3px solid #5a2a26;
-  font-size: 60px;
-}
-
-.home-code__box.is-next {
-  border-color: #e0241f;
 }
 
 /* The six boxes draw the code; this input on top takes the typing and pasting. */
@@ -404,100 +389,356 @@
   color: #efe6dc;
 }
 
-.home-tapes > li {
-  flex: none;
+/* Hosting: the two bracket cards, shorter than Play's. */
+.home-cards--short {
+  margin-top: 14px;
 }
 
+.home-cards--short .home-card {
+  height: 166px;
+  padding-top: 12px;
+}
+
+.home-cards--short .home-card__icon {
+  width: 56px;
+  height: 56px;
+}
+
+.home-cards--short .home-card__verb {
+  margin-top: 6px;
+  font-size: 48px;
+  line-height: 38px;
+  letter-spacing: 4px;
+}
+
+.home-cards--short .home-card__kicker {
+  font-size: 20px;
+  line-height: 22px;
+}
+
+.home-card:disabled {
+  cursor: not-allowed;
+  opacity: 1;
+}
+
+.home-card:disabled .home-card__verb {
+  text-decoration: line-through;
+  text-decoration-thickness: 3px;
+  text-decoration-color: #9a2620;
+}
+
+.home-actions--foot .home-screen__foot,
+.home-actions--foot .home-alert {
+  margin: 0;
+  text-align: right;
+  font-size: 18px;
+  line-height: 22px;
+}
+
+.home-actions--foot .home-alert {
+  font-family: "Silkscreen", monospace;
+  letter-spacing: 0;
+}
+
+.home-actions__group {
+  display: flex;
+  gap: 12px;
+}
+
+/* Joining: the code on a scoreboard. */
+.home-code__box {
+  height: 72px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid #3a2420;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.35) 0 2px,
+      transparent 2px 4px
+    ),
+    #070202;
+  box-shadow: inset 0 0 0 3px #140606;
+  color: #ff5a4e;
+  font-size: 60px;
+  text-shadow: 0 0 10px rgba(255, 90, 78, 0.6);
+}
+
+.home-code__box:empty::after {
+  content: "8";
+  color: #1e0c0a;
+  text-shadow: none;
+}
+
+.home-code__box.is-next {
+  border-color: #e0241f;
+}
+
+.home-code__box.is-next:empty::after {
+  content: "_";
+  color: #e0241f;
+  animation: home-blink 1s steps(1) infinite;
+}
+
+@keyframes home-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* ...and the name on the back of a jersey. */
+.home-plate {
+  margin-top: 16px;
+  padding: 6px 16px 12px 12px;
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+  border: 3px solid #4a3a34;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(#24100d, #110404);
+  box-shadow: inset 0 0 0 3px #140606;
+}
+
+.home-plate:focus-within {
+  border-color: #efe6dc;
+}
+
+.home-plate__icon {
+  width: 72px;
+  height: 72px;
+  flex: none;
+  margin-bottom: 4px;
+}
+
+.home-plate__field {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.home-plate .home-label {
+  margin-top: 4px;
+}
+
+/* Saved games are tapes on a shelf. */
 .home-tapes {
-  margin: 18px 0 0;
-  padding: 0;
+  margin: 14px 0 0;
+  padding: 0 10px 0 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   min-height: 0;
   overflow-y: auto;
   scrollbar-color: #5a2a26 transparent;
   scrollbar-width: thin;
 }
 
+.home-tapes > li {
+  flex: none;
+}
+
 .home-tape {
-  width: 100%;
+  width: calc(100% - 10px);
+  height: 56px;
+  padding: 6px 12px 6px 8px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 9px 15px 12px;
-  border: 3px solid #5a2a26;
-  background: #0a0404;
+  align-items: center;
+  gap: 12px;
+  border: 3px solid #3a2c28;
+  background: linear-gradient(#211816, #120c0b);
+  box-shadow: inset 0 0 0 2px #070303;
   color: #efe6dc;
   text-align: left;
+  transition: transform 0.12s steps(2);
 }
 
-.home-tape:hover {
-  border-color: #e0241f;
+.home-tape:hover,
+.home-tape:focus-visible {
+  border-color: #efe6dc;
+  outline: none;
+  transform: translateX(10px);
 }
 
-.home-tape__top {
-  width: 100%;
+.home-tape__label {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 10px;
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
+  align-items: center;
+  gap: 12px;
+  border-top: 4px solid #9a2620;
+  background: #b9ad9c;
+  color: #1a0a08;
+}
+
+.home-tape:hover .home-tape__label,
+.home-tape:focus-visible .home-tape__label {
+  background: #e4d9c8;
 }
 
 .home-tape__code {
-  font-size: 54px;
-  line-height: 44px;
-  letter-spacing: 6px;
+  font-size: 38px;
+  line-height: 32px;
+  letter-spacing: 3px;
 }
 
-.home-tape__status,
 .home-tape__detail {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   font-family: "Silkscreen", monospace;
-  font-size: 24px;
-  line-height: 24px;
-  color: #c9b0a4;
+  font-size: 14px;
+  line-height: 16px;
+  color: #4a2a24;
 }
 
-.home-tape__bar {
-  width: 100%;
+/* The tape's window: how far through the game is. */
+.home-tape__window {
+  width: 72px;
+  height: 18px;
+  padding: 3px;
+  flex: none;
+  box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 3px;
+  grid-template-columns: repeat(12, 1fr);
+  gap: 1px;
+  border: 2px solid #3a2c28;
+  background: #050202;
 }
 
-.home-tape__bar span {
-  height: 9px;
-  background: #2a1412;
+.home-tape__window span {
+  background: #1e0e0c;
 }
 
-.home-tape__bar span.is-on {
+.home-tape__window span.is-on {
   background: #e0241f;
 }
 
+.home-tape__status {
+  width: 64px;
+  flex: none;
+  font-family: "Silkscreen", monospace;
+  font-size: 16px;
+  line-height: 18px;
+  text-align: right;
+  color: #c9b0a4;
+}
+
+.home-shelf {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.home-shelf__slot {
+  height: 50px;
+  border: 3px dashed #3a2420;
+}
+
+.home-shelf .home-note {
+  margin-top: 6px;
+}
+
+/* How to play: the rules, each with its icon, then the tour. */
 .home-rules {
-  margin: 18px 0 0;
+  margin: 14px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .home-rules li {
   display: flex;
-  gap: 18px;
-  align-items: flex-start;
-  font-size: 30px;
-  line-height: 33px;
+  gap: 16px;
+  align-items: center;
+  font-size: 26px;
+  line-height: 28px;
   letter-spacing: 3px;
 }
 
-.home-rules__n {
-  width: 36px;
+.home-rules__icon {
+  width: 40px;
+  height: 40px;
   flex: none;
-  font-size: 72px;
-  line-height: 60px;
+}
+
+.home-tour {
+  margin-top: 6px;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+}
+
+.home-tour__step {
+  position: relative;
+  height: 88px;
+  padding: 8px 6px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  border: 3px solid #4a3a34;
+  background:
+    repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.22) 0 2px,
+      transparent 2px 4px
+    ),
+    linear-gradient(#24100d, #110404);
+  box-shadow: inset 0 0 0 3px #140606;
+  color: #8f7f76;
+  font-size: 24px;
+  line-height: 24px;
+  letter-spacing: 3px;
+}
+
+.home-tour__n {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-family: "Silkscreen", monospace;
+  font-size: 16px;
+  line-height: 16px;
+}
+
+.home-tour__icon {
+  width: 44px;
+  height: 44px;
+  filter: grayscale(0.8) brightness(0.45);
+}
+
+.home-tour__step:hover,
+.home-tour__step:focus-visible {
+  outline: none;
+  border-color: #efe6dc;
+  color: #efe6dc;
+  box-shadow:
+    inset 0 0 0 3px #140606,
+    inset 0 0 30px rgba(224, 36, 31, 0.28);
+}
+
+.home-tour__step:hover .home-tour__n,
+.home-tour__step:focus-visible .home-tour__n {
   color: #e0241f;
+}
+
+.home-tour__step:hover .home-tour__icon,
+.home-tour__step:focus-visible .home-tour__icon {
+  filter: drop-shadow(0 0 6px rgba(224, 36, 31, 0.55));
 }
 
 /* CRT glass over the screen. */
@@ -578,6 +819,19 @@
 .home-knob__label {
   left: 978px;
   width: 102px;
+  color: #c9b0a4;
+}
+
+/* The scene outlines the knob or deck under the pointer; the label lights with it. */
+.home-knob:focus-visible,
+.home-deck:focus-visible {
+  outline: none;
+}
+
+.home-knob:hover + .home-knob__label,
+.home-knob:focus-visible + .home-knob__label {
+  color: #efe6dc;
+  text-shadow: 0 0 8px rgba(239, 230, 220, 0.5);
 }
 
 .home-live {
@@ -587,21 +841,16 @@
   color: #fff3ec;
 }
 
+/* The tape deck under the TV: the scene draws it, this takes the click. */
 .home-deck {
   position: absolute;
   left: 528px;
   top: 744px;
-  width: 384px;
+  width: 390px;
   height: 84px;
-  padding: 42px 0 0 30px;
-  box-sizing: border-box;
+  padding: 0;
   border: none;
   background: transparent;
-  text-align: left;
-  font-family: "Silkscreen", monospace;
-  font-size: 24px;
-  line-height: 30px;
-  color: #ff5a4e;
 }
 
 .home-disclaimer {

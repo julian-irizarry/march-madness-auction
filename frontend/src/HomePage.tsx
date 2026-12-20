@@ -16,8 +16,20 @@ import type { SeasonInfo } from "./api/protocol";
 import { describeError, describeReject } from "./game/messages";
 import { recentGames, rememberGame } from "./game/recent";
 import { SceneCanvas } from "./home/SceneCanvas";
+import type { SceneView } from "./home/scene";
 import { useReducedMotion, useSound, useStage } from "./home/hooks";
-import { Jersey, Whistle } from "./home/icons";
+import {
+  Bag,
+  Ball,
+  Candle,
+  Glass,
+  Jersey,
+  ShotClock,
+  Tape,
+  Trophy,
+  Watch,
+  Whistle,
+} from "./home/icons";
 import { plural, seasonStatus } from "./home/season";
 import "./css/Home.css";
 
@@ -66,10 +78,29 @@ const PARENT: Record<Screen, Screen> = {
 };
 
 const RULES = [
-  "SAME PURSE FOR EVERYONE",
-  "THE HIGH BID WHEN THE CLOCK DIES TAKES THE TEAM",
-  "EVERY WIN YOUR TEAMS GET IS A POINT",
+  { text: "SAME PURSE FOR EVERYONE", Icon: Bag },
+  { text: "WHEN THE CLOCK DIES, THE HIGH BID TAKES THE TEAM", Icon: Watch },
+  { text: "EVERY WIN YOUR TEAMS GET IS A POINT", Icon: Trophy },
 ];
+
+const TOUR = [
+  { id: "lobby", label: "LOBBY", Icon: Candle },
+  { id: "auction", label: "AUCTION", Icon: ShotClock },
+  { id: "standings", label: "STANDINGS", Icon: Glass },
+];
+
+type Bracket = {
+  id: "live" | "practice";
+  label: string;
+  tag: string;
+  year: string;
+  kicker: string;
+  line: string;
+  /** What the foot of the screen says while this card is picked. */
+  note: string;
+  locked: boolean;
+  Icon: (p: { className?: string }) => React.JSX.Element;
+};
 
 type Tape = {
   code: string;
@@ -157,9 +188,18 @@ const HomePage = () => {
   const stage = useStage();
   const sound = useSound();
 
-  const [screen, setScreen] = useState<Screen>("menu");
+  // The tour comes back to How to play.
+  const [screen, setScreen] = useState<Screen>(() =>
+    window.location.hash === "#how" ? "how" : "menu",
+  );
   const [tuning, setTuning] = useState(false);
-  const [sel, setSel] = useState(0);
+  const [hot, setHot] = useState<SceneView["hot"]>(null);
+  const [sel, setSel] = useState(() =>
+    Math.max(
+      0,
+      MENU.findIndex((m) => m.id === screen),
+    ),
+  );
   const [card, setCard] = useState(0);
   const [season, setSeason] = useState<SeasonInfo | null>(null);
   const [codes] = useState(recentGames);
@@ -170,7 +210,7 @@ const HomePage = () => {
   const [codeFocus, setCodeFocus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  const [bracket, setBracket] = useState<"live" | "practice" | null>(null);
 
   const menuRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
@@ -215,8 +255,11 @@ const HomePage = () => {
 
   const go = (next: Screen) => {
     window.clearTimeout(tuneTimer.current);
+    if (window.location.hash) {
+      navigate("/", { replace: true });
+    }
     setError(null);
-    setConfirm(false);
+    setBracket(null);
     if (still) {
       setScreen(next);
       return;
@@ -304,20 +347,19 @@ const HomePage = () => {
     return c;
   };
 
-  const host = (e: FormEvent) => {
+  const start = (e: FormEvent, b: Bracket | undefined) => {
     e.preventDefault();
-    const n = playerName();
-    if (n) {
-      void attempt(async () => open((await api.create(n)).code));
+    if (!b || b.locked) {
+      setError(b?.note ?? null);
+      return;
     }
-  };
-
-  const practice = (e: FormEvent) => {
-    e.preventDefault();
     const n = playerName();
     if (n) {
       void attempt(async () =>
-        open((await api.create(n, undefined, true)).code),
+        open(
+          (await api.create(n, undefined, b.id === "practice" || undefined))
+            .code,
+        ),
       );
     }
   };
@@ -343,17 +385,51 @@ const HomePage = () => {
   };
 
   const status = seasonStatus(season);
-  const closed =
-    season && !season.open
-      ? describeReject({
-          reason: season.field ? "tournament_started" : "no_field",
-        })
-      : null;
-  const note = !season
-    ? ""
-    : season.field
-      ? (closed ?? `${season.year} BRACKET · ${status.line}`)
-      : `${status.line}. GAMES OPEN ON SELECTION SUNDAY.`;
+  // Hosting picks a bracket: this year's once it's open, or last year's to practice on.
+  const brackets: Bracket[] = [
+    {
+      id: "live",
+      label: `Start the auction on the ${season?.year ?? ""} bracket`,
+      tag: season?.open ? "LIVE" : "LOCKED",
+      year: season ? String(season.year) : "----",
+      kicker: "BRACKET",
+      line: !season
+        ? "TUNING IN..."
+        : !season.field
+          ? status.line.replace(`${season.year} BRACKET `, "OPENS ")
+          : status.line,
+      note: !season
+        ? ""
+        : season.open
+          ? "THE REAL THING. IT COUNTS."
+          : season.field
+            ? "THE TOURNAMENT HAS TIPPED OFF"
+            : "OPENS ON SELECTION SUNDAY",
+      locked: !season?.open,
+      Icon: Ball,
+    },
+  ];
+  if (season?.practice != null) {
+    brackets.push({
+      id: "practice",
+      label: `Practice on the ${season.practice} bracket`,
+      tag: "REPLAY",
+      year: String(season.practice),
+      kicker: "PRACTICE",
+      line: "ALL RESULTS IN",
+      note: "PRACTICE. IT COUNTS FOR NOTHING.",
+      locked: false,
+      Icon: Tape,
+    });
+  }
+  const pickIndex = Math.max(
+    0,
+    brackets.findIndex(
+      (b) =>
+        b.id ===
+        (bracket ?? (brackets[0].locked && brackets[1] ? "practice" : "live")),
+    ),
+  );
   const shownCode = normalizeCode(code);
 
   const back = (
@@ -386,6 +462,8 @@ const HomePage = () => {
           showTitle={screen === "menu"}
           channel={sel}
           sound={sound.on}
+          saves={codes.length}
+          hot={hot}
           onFlicker={sound.flicker}
         />
 
@@ -451,11 +529,6 @@ const HomePage = () => {
                       </button>
                     ))}
                   </nav>
-                  {season?.practice != null && (
-                    <p className="home-note">
-                      HOSTS CAN ALSO PRACTICE ON THE {season.practice} BRACKET.
-                    </p>
-                  )}
                   <div className="home-actions home-actions--foot">
                     {back}
                     <p className="home-screen__foot home-glow">{status.line}</p>
@@ -466,7 +539,7 @@ const HomePage = () => {
               {screen === "host" && (
                 <form
                   className="home-form"
-                  onSubmit={confirm ? practice : host}
+                  onSubmit={(e) => start(e, brackets[pickIndex])}
                 >
                   <label htmlFor="home-host-name" className="home-label">
                     ENTER YOUR NAME
@@ -482,56 +555,36 @@ const HomePage = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
-                  {confirm ? (
-                    <p className="home-note home-note--warn">
-                      PRACTICE ON THE {season?.practice} BRACKET? IT COUNTS FOR
-                      NOTHING. EVERY RESULT IS ALREADY IN.
-                    </p>
-                  ) : (
-                    <p className="home-note">{note}</p>
-                  )}
-                  {!confirm && season?.practice != null && (
-                    <button
-                      type="button"
-                      className="home-link"
-                      onClick={() => {
-                        setError(null);
-                        setConfirm(true);
-                      }}
-                    >
-                      OR PRACTICE ON THE {season.practice} BRACKET ›
-                    </button>
-                  )}
-                  {alert}
-                  <div className="home-actions">
-                    {confirm ? (
-                      <>
-                        <button
-                          type="submit"
-                          className="home-btn"
-                          disabled={busy}
-                        >
-                          YES, PRACTICE
-                        </button>
-                        <button
-                          type="button"
-                          className="home-btn home-btn--ghost"
-                          onClick={() => setConfirm(false)}
-                        >
-                          NO
-                        </button>
-                      </>
-                    ) : (
-                      <>
-                        <button
-                          type="submit"
-                          className="home-btn"
-                          disabled={busy || closed !== null}
-                        >
-                          START THE AUCTION
-                        </button>
-                        {back}
-                      </>
+                  <div
+                    role="group"
+                    aria-label="Bracket"
+                    className="home-cards home-cards--short"
+                  >
+                    {brackets.map((b, i) => (
+                      <button
+                        key={b.id}
+                        type="button"
+                        className={`home-card${pickIndex === i ? " is-on" : ""}`}
+                        aria-label={b.label}
+                        disabled={busy || b.locked}
+                        onMouseEnter={() => setBracket(b.id)}
+                        onFocus={() => setBracket(b.id)}
+                        onClick={(e) => start(e, b)}
+                      >
+                        <span className="home-card__tag">{b.tag}</span>
+                        <b.Icon className="home-card__icon anim" />
+                        <span className="home-card__verb">{b.year}</span>
+                        <span className="home-card__kicker">{b.kicker}</span>
+                        <span className="home-card__line">{b.line}</span>
+                      </button>
+                    ))}
+                  </div>
+                  <div className="home-actions home-actions--foot">
+                    {back}
+                    {alert || (
+                      <p className="home-screen__foot home-glow">
+                        {brackets[pickIndex]?.note}
+                      </p>
                     )}
                   </div>
                 </form>
@@ -547,7 +600,7 @@ const HomePage = () => {
                       <span
                         key={i}
                         aria-hidden="true"
-                        className={`home-code__box${codeFocus && i === Math.min(5, shownCode.length) ? " is-next" : ""}`}
+                        className={`home-code__box${codeFocus && i === Math.min(5, shownCode.length) ? " is-next" : ""}${shownCode[i] ? " is-set" : ""}`}
                       >
                         {shownCode[i] ?? ""}
                       </span>
@@ -569,25 +622,40 @@ const HomePage = () => {
                       }
                     />
                   </div>
-                  <label htmlFor="home-join-name" className="home-label">
-                    YOUR NAME
-                  </label>
-                  <input
-                    id="home-join-name"
-                    className="home-name"
-                    type="text"
-                    maxLength={20}
-                    placeholder="PLAYER 2"
-                    autoComplete="nickname"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                  />
-                  {alert}
-                  <div className="home-actions">
-                    <button type="submit" className="home-btn" disabled={busy}>
-                      JOIN
-                    </button>
-                    {back}
+                  <div className="home-plate">
+                    <Jersey className="home-plate__icon" />
+                    <div className="home-plate__field">
+                      <label htmlFor="home-join-name" className="home-label">
+                        YOUR NAME
+                      </label>
+                      <input
+                        id="home-join-name"
+                        className="home-name"
+                        type="text"
+                        maxLength={20}
+                        placeholder="PLAYER 2"
+                        autoComplete="nickname"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                  <div className="home-actions home-actions--foot">
+                    <span className="home-actions__group">
+                      <button
+                        type="submit"
+                        className="home-btn"
+                        disabled={busy}
+                      >
+                        JOIN
+                      </button>
+                      {back}
+                    </span>
+                    {alert || (
+                      <p className="home-screen__foot home-glow">
+                        THE HOST HAS THE CODE
+                      </p>
+                    )}
                   </div>
                 </form>
               )}
@@ -595,9 +663,13 @@ const HomePage = () => {
               {screen === "saves" && (
                 <>
                   {codes.length === 0 ? (
-                    <p className="home-note">
-                      NOTHING YET. HOST OR JOIN A LOBBY AND IT SHOWS UP HERE.
-                    </p>
+                    <div className="home-shelf">
+                      <span aria-hidden="true" className="home-shelf__slot" />
+                      <span aria-hidden="true" className="home-shelf__slot" />
+                      <p className="home-note">
+                        NO TAPES YET. HOST OR JOIN A LOBBY AND IT SHOWS UP HERE.
+                      </p>
+                    </div>
                   ) : (
                     <ul className="home-tapes">
                       {codes.map((c) => {
@@ -611,20 +683,15 @@ const HomePage = () => {
                               aria-label={`Back to ${c}`}
                               onClick={() => open(c)}
                             >
-                              <span className="home-tape__top">
+                              <span className="home-tape__label">
                                 <span className="home-tape__code">{c}</span>
-                                <span
-                                  className={`home-tape__status${tape?.live ? " home-glow" : ""}`}
-                                >
-                                  {tape?.status ?? ""}
+                                <span className="home-tape__detail">
+                                  {tape?.detail ?? "TUNING IN..."}
                                 </span>
-                              </span>
-                              <span className="home-tape__detail">
-                                {tape?.detail ?? "TUNING IN..."}
                               </span>
                               <span
                                 aria-hidden="true"
-                                className="home-tape__bar"
+                                className="home-tape__window"
                               >
                                 {Array.from({ length: 12 }, (_, i) => (
                                   <span
@@ -633,13 +700,17 @@ const HomePage = () => {
                                   />
                                 ))}
                               </span>
+                              <span
+                                className={`home-tape__status${tape?.live ? " home-glow" : ""}`}
+                              >
+                                {tape?.status ?? ""}
+                              </span>
                             </button>
                           </li>
                         );
                       })}
                     </ul>
                   )}
-                  {alert}
                   <form className="home-lookup" onSubmit={lookUp}>
                     <label htmlFor="home-lookup" className="home-label">
                       LOOK UP A CODE
@@ -668,6 +739,7 @@ const HomePage = () => {
                       </button>
                       {back}
                     </div>
+                    {alert}
                   </form>
                 </>
               )}
@@ -675,13 +747,28 @@ const HomePage = () => {
               {screen === "how" && (
                 <>
                   <ol className="home-rules">
-                    {RULES.map((rule, i) => (
-                      <li key={rule}>
-                        <span className="home-rules__n">{i + 1}</span>
-                        <span>{rule}</span>
+                    {RULES.map(({ text, Icon }) => (
+                      <li key={text}>
+                        <Icon className="home-rules__icon" />
+                        <span>{text}</span>
                       </li>
                     ))}
                   </ol>
+                  <p className="home-label">SEE ONE PLAYED</p>
+                  <nav aria-label="Sample game" className="home-tour">
+                    {TOUR.map((t, i) => (
+                      <button
+                        key={t.id}
+                        type="button"
+                        className="home-tour__step"
+                        onClick={() => navigate(`/how/${t.id}`)}
+                      >
+                        <span className="home-tour__n">{i + 1}</span>
+                        <t.Icon className="home-tour__icon" />
+                        {t.label}
+                      </button>
+                    ))}
+                  </nav>
                   <div className="home-actions">{back}</div>
                 </>
               )}
@@ -701,6 +788,10 @@ const HomePage = () => {
           className="home-knob"
           style={{ top: 255 }}
           aria-label="Next menu item"
+          onMouseEnter={() => setHot("ch")}
+          onMouseLeave={() => setHot(null)}
+          onFocus={() => setHot("ch")}
+          onBlur={() => setHot(null)}
           onClick={() => {
             setSel((sel + 1) % MENU.length);
             if (screen !== "menu") {
@@ -716,6 +807,10 @@ const HomePage = () => {
           className="home-knob"
           style={{ top: 369 }}
           data-sound-knob
+          onMouseEnter={() => setHot("vol")}
+          onMouseLeave={() => setHot(null)}
+          onFocus={() => setHot("vol")}
+          onBlur={() => setHot(null)}
           aria-label={
             sound.on ? "Turn the soundtrack off" : "Turn the soundtrack on"
           }
@@ -726,9 +821,16 @@ const HomePage = () => {
           {sound.on ? "VOL" : "MUTE"}
         </span>
 
-        <button type="button" className="home-deck" onClick={() => go("saves")}>
-          SAVED GAMES · {codes.length}
-        </button>
+        <button
+          type="button"
+          className="home-deck"
+          aria-label={`SAVED GAMES · ${codes.length}`}
+          onMouseEnter={() => setHot("deck")}
+          onMouseLeave={() => setHot(null)}
+          onFocus={() => setHot("deck")}
+          onBlur={() => setHot(null)}
+          onClick={() => go("saves")}
+        />
         <span aria-hidden="true" className="home-live">
           LIVE
         </span>

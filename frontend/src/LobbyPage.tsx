@@ -105,10 +105,12 @@ function seasonLine(game: Game, year: number, now: number): string {
 interface LobbyPageProps {
   game: UseGame;
   state: GameState;
+  /** Where BACK goes. */
+  back?: string;
 }
 
 /** The lobby: a circle of candles, one per player, around the game code. */
-function LobbyPage({ game, state }: LobbyPageProps) {
+function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
   const navigate = useNavigate();
   const still = useReducedMotion();
   const stage = useStage(STAGE_W);
@@ -285,7 +287,7 @@ function LobbyPage({ game, state }: LobbyPageProps) {
             <span className="lobby-back__arrow">‹</span> LEAVE THE CIRCLE
           </button>
         ) : (
-          <Link className="lobby-btn lobby-back" to="/">
+          <Link className="lobby-btn lobby-back" to={back}>
             <span className="lobby-back__arrow">‹</span> BACK
           </Link>
         )}

@@ -3,12 +3,13 @@ import {
   BAYER,
   clamp,
   FLOOR,
+  glint,
   hex,
   inside,
   lut,
   PAINT,
-  type Pen,
   pen,
+  type Pen,
   pick,
   QPAL,
   type RGB,
@@ -56,14 +57,10 @@ const FLOOR_B = [
   "#271310",
   "#361a15",
 ];
-const GLOW: RGB[] = ["#5e1416", "#aea38a", "#efe6dc"].map(hex);
 const rgb = (c: RGB) => `rgb(${c[0]},${c[1]},${c[2]})`;
 export const BASE = 262;
 
-type Layer = HTMLCanvasElement & {
-  edge?: [number, number][];
-  top?: [number, number];
-};
+type Layer = HTMLCanvasElement;
 
 function layer(w = W, h = H): [Layer, CanvasRenderingContext2D] {
   const k = document.createElement("canvas") as Layer;
@@ -606,57 +603,6 @@ export class StandingsScene {
     return (this.ledgerLayer = k);
   }
 
-  // An old-game "clue" highlight: a shimmering outline and a glint.
-  private glint(p: Pen, k: Layer, f: number, still: boolean) {
-    if (!k.edge) {
-      const d = k
-        .getContext("2d", { willReadFrequently: true })!
-        .getImageData(0, 0, W, H).data;
-      const solid = (x: number, y: number) => {
-        const i = (y * W + x) * 4;
-        return d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 40;
-      };
-      const edge: [number, number][] = [];
-      let top: [number, number] = [0, H];
-      for (let y = 1; y < H - 1; y++)
-        for (let x = 1; x < W - 1; x++) {
-          if (solid(x, y)) {
-            if (y < top[1]) top = [x, y];
-            continue;
-          }
-          if (
-            solid(x - 1, y) ||
-            solid(x + 1, y) ||
-            solid(x, y - 1) ||
-            solid(x, y + 1)
-          )
-            edge.push([x, y]);
-        }
-      k.edge = edge;
-      k.top = top;
-    }
-    const lv = still ? 0.85 : 0.55 + 0.4 * Math.sin(f * 0.4);
-    for (const [x, y] of k.edge)
-      p.px(
-        x,
-        y,
-        rgb(pick(GLOW, lv + (((x + y + f) >> 2) & 1 ? 0.1 : -0.1), x, y)),
-      );
-    const s = still ? 2 : [0, 1, 2, 3, 2, 1][Math.floor(f / 3) % 6];
-    const [gx, gy] = [k.top![0] + 4, k.top![1] - 3];
-    if (s) {
-      for (let i = 1; i <= s; i++)
-        for (const [dx, dy] of [
-          [i, 0],
-          [-i, 0],
-          [0, i],
-          [0, -i],
-        ])
-          p.px(gx + dx, gy + dy, i === s ? "#aea38a" : "#efe6dc");
-      p.px(gx, gy, "#efe6dc");
-    }
-  }
-
   // A black doorway in a stone frame; the auctioneer leans out from behind its right side.
   private doorway(p: Pen, f: number, still: boolean) {
     const { x: X, y: Y, w: DW } = DOOR,
@@ -868,7 +814,7 @@ export class StandingsScene {
     }
     c.drawImage(this.lamp(), 0, 0);
     if (hot === "chain") {
-      this.glint(p, this.lamp(), f, still);
+      glint(p, this.lamp(), f, still);
       for (const [x, y, c] of this.chainWords)
         p.px(x, y, c === "#58563f" ? "#d9cfbd" : "#efe6dc");
     }
@@ -878,8 +824,8 @@ export class StandingsScene {
     race(p, model, hi, 26, 210, 86, 44, f, still, 1);
     if (still || f % 10 < 6) p.px(144, 280, "#d8392c");
     c.drawImage(this.ledgerArt(), 0, 0);
-    if (hot === "crt") this.glint(p, this.crtArt(), f, still);
-    if (hot === "ledger") this.glint(p, this.ledgerArt(), f, still);
+    if (hot === "crt") glint(p, this.crtArt(), f, still);
+    if (hot === "ledger") glint(p, this.ledgerArt(), f, still);
 
     const flames = model.order.map((id, slot) =>
       this.candle(p, view, id, slot, f),

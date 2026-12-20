@@ -199,3 +199,66 @@ export function pen(c: CanvasRenderingContext2D) {
   };
   return { rect, px, rr, line, disc, sag };
 }
+
+const GLOW: RGB[] = ["#5e1416", "#aea38a", "#efe6dc"].map(hex);
+const outlines = new WeakMap<
+  HTMLCanvasElement,
+  { edge: [number, number][]; top: [number, number] }
+>();
+
+/** The "clue" highlight every page uses on what you can pick: a shimmering outline round the shape in `k`, and a glint over it. */
+export function glint(
+  p: Pen,
+  k: HTMLCanvasElement,
+  f: number,
+  still: boolean,
+): void {
+  let o = outlines.get(k);
+  if (!o) {
+    const w = k.width,
+      h = k.height;
+    const d = k
+      .getContext("2d", { willReadFrequently: true })!
+      .getImageData(0, 0, w, h).data;
+    const solid = (x: number, y: number) => {
+      const i = (y * w + x) * 4;
+      return d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 40;
+    };
+    const edge: [number, number][] = [];
+    let top: [number, number] = [0, h];
+    for (let y = 1; y < h - 1; y++)
+      for (let x = 1; x < w - 1; x++) {
+        if (solid(x, y)) {
+          if (y < top[1]) top = [x, y];
+          continue;
+        }
+        if (
+          solid(x - 1, y) ||
+          solid(x + 1, y) ||
+          solid(x, y - 1) ||
+          solid(x, y + 1)
+        )
+          edge.push([x, y]);
+      }
+    o = { edge, top };
+    outlines.set(k, o);
+  }
+  const lv = still ? 0.85 : 0.55 + 0.4 * Math.sin(f * 0.4);
+  for (const [x, y] of o.edge) {
+    const c = pick(GLOW, lv + (((x + y + f) >> 2) & 1 ? 0.1 : -0.1), x, y);
+    p.px(x, y, `rgb(${c[0]},${c[1]},${c[2]})`);
+  }
+  const s = still ? 2 : [0, 1, 2, 3, 2, 1][Math.floor(f / 3) % 6];
+  const gx = o.top[0] + 4,
+    gy = o.top[1] - 3;
+  if (!s) return;
+  for (let i = 1; i <= s; i++)
+    for (const [dx, dy] of [
+      [i, 0],
+      [-i, 0],
+      [0, i],
+      [0, -i],
+    ])
+      p.px(gx + dx, gy + dy, i === s ? "#aea38a" : "#efe6dc");
+  p.px(gx, gy, "#efe6dc");
+}

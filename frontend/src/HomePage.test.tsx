@@ -109,9 +109,7 @@ describe("HomePage", () => {
       await screen.findByText("2027 BRACKET IN 85 DAYS"),
     ).toBeInTheDocument();
     await pick(/host a lobby/i);
-    expect(
-      await screen.findByText(/in 85 days. games open on selection sunday/i),
-    ).toBeInTheDocument();
+    expect(await screen.findByText("OPENS IN 85 DAYS")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: /start the auction/i }),
     ).toBeDisabled();
@@ -144,28 +142,25 @@ describe("HomePage", () => {
     expect(JSON.parse(localStorage.getItem("mma:games")!)).toEqual(["K7P2QX"]);
   });
 
-  it("asks before starting a practice game on last season", async () => {
+  it("offers last season's bracket to practice on when hosting", async () => {
     serve({
       "/api/season": { body: CLOSED },
       "/api/games": { body: { code: "P4X2QA", player: 0 } },
     });
     render(<HomePage />);
 
+    expect(screen.queryByText(/practice/i)).toBeNull();
     await pick(/host a lobby/i);
-    fireEvent.click(
-      await screen.findByRole("button", { name: /practice on the 2026/i }),
-    );
-    expect(await screen.findByText(/counts for nothing/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("button", { name: /^no$/i }));
-    expect(screen.queryByText(/counts for nothing/i)).toBeNull();
-
-    fireEvent.click(
-      screen.getByRole("button", { name: /practice on the 2026/i }),
-    );
+    // With this year's bracket locked, practice is the one picked.
+    expect(
+      await screen.findByText(/practice. it counts for nothing/i),
+    ).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/enter your name/i), {
       target: { value: "Ryan" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /yes, practice/i }));
+    fireEvent.click(
+      screen.getByRole("button", { name: /practice on the 2026/i }),
+    );
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith("/game/P4X2QA");
@@ -231,7 +226,7 @@ describe("HomePage", () => {
     render(<HomePage />);
 
     fireEvent.click(screen.getByRole("button", { name: /continue/i }));
-    expect(await screen.findByText(/nothing yet/i)).toBeInTheDocument();
+    expect(await screen.findByText(/no tapes yet/i)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/look up a code/i), {
       target: { value: "k7p2qx" },
     });
@@ -335,5 +330,14 @@ describe("HomePage", () => {
     expect(screen.getByRole("button", { name: /how to play/i })).toHaveClass(
       "is-on",
     );
+  });
+
+  it("opens a sample game from How to play, and comes back there", () => {
+    serve({ "/api/season": { body: OPEN } });
+    window.location.hash = "#how";
+    render(<HomePage />);
+    fireEvent.click(screen.getByRole("button", { name: /auction/i }));
+    expect(mockNavigate).toHaveBeenCalledWith("/how/auction");
+    window.location.hash = "";
   });
 });

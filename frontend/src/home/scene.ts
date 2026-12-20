@@ -3,12 +3,13 @@ import {
   BAYER,
   clamp,
   FLOOR,
+  glint,
   hex,
   inside,
   lut,
+  PAINT,
   type Pen,
   pen,
-  PAINT,
   pick,
   QPAL,
   type RGB,
@@ -25,6 +26,10 @@ export type SceneView = {
   showTitle: boolean;
   channel: number;
   sound: boolean;
+  /** Saved games, shown on the tape deck. */
+  saves: number;
+  /** What the pointer or focus is on, for the clue highlight. */
+  hot: "ch" | "vol" | "deck" | null;
 };
 
 const WALL = [
@@ -72,6 +77,32 @@ function layer(): [HTMLCanvasElement, CanvasRenderingContext2D] {
 
 // How far the TV, its stand and the figure sit below where they were drawn.
 const DY = 18;
+
+// Marker on the deck's masking tape, 3x5 (M is 5 wide).
+const SMALL: Record<string, string[]> = {
+  S: ["111", "100", "111", "001", "111"],
+  A: ["010", "101", "111", "101", "101"],
+  V: ["101", "101", "101", "101", "010"],
+  E: ["111", "100", "110", "100", "111"],
+  D: ["110", "101", "101", "101", "110"],
+  G: ["111", "100", "101", "101", "111"],
+  M: ["10001", "11011", "10101", "10001", "10001"],
+};
+
+// The deck's counter digits, 4x7; unlit segments show faintly as an 8.
+const LED: Record<string, string[]> = {
+  "0": ["1111", "1001", "1001", "1001", "1001", "1001", "1111"],
+  "1": ["0001", "0001", "0001", "0001", "0001", "0001", "0001"],
+  "2": ["1111", "0001", "0001", "1111", "1000", "1000", "1111"],
+  "3": ["1111", "0001", "0001", "1111", "0001", "0001", "1111"],
+  "4": ["1001", "1001", "1001", "1111", "0001", "0001", "0001"],
+  "5": ["1111", "1000", "1000", "1111", "0001", "0001", "1111"],
+  "6": ["1111", "1000", "1000", "1111", "1001", "1001", "1111"],
+  "7": ["1111", "0001", "0001", "0001", "0001", "0001", "0001"],
+  "8": ["1111", "1001", "1001", "1111", "1001", "1001", "1111"],
+  "9": ["1111", "1001", "1001", "1111", "0001", "0001", "1111"],
+  "-": ["0000", "0000", "0000", "1111", "0000", "0000", "0000"],
+};
 const TITLE_FONT = "Creepster";
 
 export class Scene {
@@ -167,6 +198,71 @@ export class Scene {
     }
     this.quantize();
     c.drawImage(this.overlay(), 0, 0);
+    c.save();
+    c.translate(0, DY);
+    this.deck(p, f, v);
+    c.restore();
+    if (v.hot) glint(p, this.mask(v.hot), f, still);
+  }
+
+  // Silhouettes of the knobs and the deck, for the highlight's outline.
+  private masks = new Map<string, HTMLCanvasElement>();
+  private mask(hot: "ch" | "vol" | "deck"): HTMLCanvasElement {
+    let k = this.masks.get(hot);
+    if (k) return k;
+    const [m, c] = layer();
+    const p = pen(c);
+    if (hot === "deck") p.rr(176, 230 + DY, 128, 28, 2, "#ffffff");
+    else p.disc(343, (hot === "ch" ? 78 : 116) + DY, 11, "#ffffff");
+    this.masks.set(hot, m);
+    return m;
+  }
+
+  // The deck's live parts, after the dither: the tape in the slot, the masking-tape label, the counter.
+  private deck(p: Pen, f: number, v: SceneView): void {
+    const blink = v.still || (f >> 3) & 1;
+    if (v.saves > 0) {
+      p.rect(212, 236, 56, 3, v.hot === "deck" ? "#efe6dc" : "#b9ad9c");
+      p.rect(212, 237, 56, 1, "#b3121b");
+    }
+    const tape = v.hot === "deck" ? "#d9cfbd" : "#9e937f";
+    p.rect(186, 245, 50, 8, tape);
+    for (let y = 245; y < 253; y += 2) {
+      p.px(186, y, "#2a2624");
+      p.px(235, y + 1, "#2a2624");
+    }
+    p.rect(187, 252, 48, 1, v.hot === "deck" ? "#aea38a" : "#7e7464");
+    let x = 189;
+    for (const ch of "SAVED GAMES") {
+      const g = SMALL[ch];
+      if (g)
+        g.forEach((row, gy) =>
+          [...row].forEach((bit, gx) => {
+            if (bit === "1") p.px(x + gx, 246 + gy, "#2a1412");
+          }),
+        );
+      x += (g ? g[0].length : 1) + 1;
+    }
+    const digits =
+      v.saves > 0
+        ? String(Math.min(99, v.saves)).padStart(2, "0")
+        : blink
+          ? "--"
+          : "  ";
+    [...digits].forEach((d, i) => {
+      const dx = 263 + i * 6;
+      LED["8"].forEach((row, gy) =>
+        [...row].forEach((bit, gx) => {
+          if (bit !== "1") return;
+          const on = LED[d]?.[gy][gx] === "1";
+          p.px(
+            dx + gx,
+            245 + gy,
+            on ? (v.hot === "deck" ? "#ff5a4e" : "#e0241f") : "#1e0808",
+          );
+        }),
+      );
+    });
   }
 
   private bg(lx: number): ImageData {
@@ -378,25 +474,12 @@ export class Scene {
     p.rect(196, 234, 88, 7, "#050303");
     p.rect(196, 241, 88, 1, "#4a4440");
     p.rect(202, 235, 76, 5, "#1a1614");
-    p.rect(212, 236, 56, 3, "#d8cfc4");
-    p.rect(212, 237, 56, 1, "#b3121b");
     p.rect(182, 234, 8, 4, "#4a4440");
     p.rect(182, 234, 8, 1, "#7a726a");
-    p.rr(184, 244, 112, 10, 1, "#050303");
-    p.rr(185, 245, 110, 8, 1, "#160606");
+    p.rr(248, 244, 46, 10, 1, "#050303");
   }
 
   private props(p: Pen, R: () => number, fp: Pen): void {
-    // Smear on the wall.
-    for (let i = 0; i < 4; i++) {
-      const x0 = 372 + i * 4,
-        len = 24 + Math.floor(R() * 26);
-      for (let y = 0; y < len; y++)
-        if (((x0 + y) & 1) === 0 || y < len * 0.4)
-          p.px(x0 + (y > len * 0.6 ? 1 : 0), 96 + y, "#5e1416");
-    }
-    p.rr(369, 90, 18, 9, 3, "#5e1416");
-
     // Specimen jars.
     p.rect(384, 56, 96, 3, "#22181a");
     p.rect(384, 56, 96, 1, "#4d3533");
@@ -831,47 +914,89 @@ export class Scene {
       if (!behindTv(cx + 2, y)) p.px(cx + 2, y, "#9a2620");
     if (!behindTv(cx + 2, cy + 13)) p.rect(cx + 2, cy + 13, 2, 2, "#d8392c");
 
-    // Worn paint on the crate, in hand-drawn 4x7 letters.
+    // MARCH MADNESS fingered onto the crate in blood: wet in the strokes, darker over the plank seams, dripping.
     const G: Record<string, string[]> = {
-      M: ["1001", "1111", "1111", "1001", "1001", "1001", "1001"],
+      M: ["10001", "11011", "10101", "10101", "10001", "10001", "10001"],
+      N: ["10001", "11001", "11001", "10101", "10011", "10011", "10001"],
       A: ["0110", "1001", "1001", "1111", "1001", "1001", "1001"],
       R: ["1110", "1001", "1001", "1110", "1010", "1001", "1001"],
       C: ["0111", "1000", "1000", "1000", "1000", "1000", "0111"],
       H: ["1001", "1001", "1001", "1111", "1001", "1001", "1001"],
       D: ["1110", "1001", "1001", "1001", "1001", "1001", "1110"],
-      N: ["1001", "1101", "1101", "1011", "1011", "1001", "1001"],
       E: ["1111", "1000", "1000", "1110", "1000", "1000", "1111"],
       S: ["0111", "1000", "1000", "0110", "0001", "0001", "1110"],
     };
-    const word = (txt: string, x: number, y: number) => {
+    const seam = (y: number) => y >= 179 && (y - 179) % 10 === 0;
+    const blood = (x: number, y: number, wet: number) => {
+      if (y > 238 || x < 388 || x > 479) return;
+      if (seam(y)) {
+        if (R() < 0.75) p.px(x, y, "#5e1416");
+        return;
+      }
+      const r = R();
+      p.px(x, y, r < wet * 0.1 ? "#d8392c" : r < wet ? "#9a2620" : "#5e1416");
+    };
+    const drip = (x: number, y: number, len: number) => {
+      for (let i = 0; i < len; i++) blood(x, y + i, i < 2 ? 0.7 : 0.3);
+      const end = y + len;
+      if (end < 238) {
+        p.rect(x - (R() < 0.5 ? 1 : 0), end, 2, 2, "#9a2620");
+        p.px(x, end, "#d8392c");
+      }
+    };
+    // 7-row glyphs stretched to 9 by doubling a row above and below the middle.
+    const TALL = [0, 1, 1, 2, 3, 4, 5, 5, 6];
+    const word = (txt: string, x: number, y: number, longest: number) => {
       for (const ch of txt) {
-        G[ch].forEach((row, gy) =>
-          [...row].forEach((bit, gx) => {
-            if (bit === "1" && R() > 0.06)
-              p.rect(
-                x + gx * 2,
-                y + gy * 2,
-                2,
-                2,
-                R() < 0.3 ? "#58563f" : "#7e7a5e",
-              );
+        const lift = R() < 0.3 ? 1 : 0,
+          // The light falls off to the right.
+          wet = x < 425 ? 0.7 : x < 450 ? 0.55 : 0.45;
+        const rows = G[ch];
+        TALL.forEach((gr, gy) =>
+          [...rows[gr]].forEach((bit, gx) => {
+            if (bit !== "1") return;
+            const px = x + gx * 2,
+              py = y + gy * 2 + lift;
+            for (let dy = 0; dy < 2; dy++)
+              for (let dx = 0; dx < 2; dx++)
+                if (R() > 0.03)
+                  blood(px + dx, py + dy, dx === 0 ? wet : wet * 0.35);
+            if (R() < 0.06) blood(px + (R() < 0.5 ? -1 : 2), py + 1, 0.2);
+            if (longest && gy === 8 && R() < 0.3)
+              drip(px + 1, py + 2, 1 + Math.floor(R() * longest));
           }),
         );
-        x += 10;
+        x += rows[0].length * 2 + 2;
       }
-      return x - 2;
+      return x;
     };
-    word("MARCH", 394, 184);
-    const tx = word("MADNESS", 394, 201) + 1,
-      ty = 201,
-      tm = "#7e7a5e";
-    p.rect(tx, ty, 3, 1, tm);
-    p.rect(tx + 1, ty, 1, 4, tm);
-    p.rect(tx + 4, ty, 1, 4, tm);
-    p.rect(tx + 8, ty, 1, 4, tm);
-    p.px(tx + 5, ty + 1, tm);
-    p.px(tx + 6, ty + 2, tm);
-    p.px(tx + 7, ty + 1, tm);
+    word("MARCH", 392, 176, 0);
+    const end = word("MADNESS", 392, 203, 12);
+    // The mark, small, after the last S.
+    const tx = end,
+      ty = 203;
+    for (const [dx, dy] of [
+      [0, 0],
+      [1, 0],
+      [2, 0],
+      [1, 1],
+      [1, 2],
+      [1, 3],
+      [4, 0],
+      [4, 1],
+      [4, 2],
+      [4, 3],
+      [5, 1],
+      [6, 2],
+      [7, 1],
+      [8, 0],
+      [8, 1],
+      [8, 2],
+      [8, 3],
+    ])
+      blood(tx + dx, ty + dy, 0.4);
+    for (let i = 0; i < 10; i++)
+      blood(392 + Math.floor(R() * 92), 172 + Math.floor(R() * 56), 0.2);
 
     // A deflated ball by the drain.
     const bx = 104,
