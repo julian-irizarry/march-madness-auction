@@ -133,6 +133,8 @@ pub struct SeasonInfo {
     /// A game made now could still start.
     pub open: bool,
     pub over: bool,
+    /// The past season practice games use, once its bracket is known.
+    pub practice: Option<i32>,
 }
 
 /// `GET /api/seasons/{year}`: every game of a tournament, in tip-off order.
@@ -143,7 +145,7 @@ pub struct SeasonMatches {
     pub matches: Vec<Match>,
 }
 
-/// `POST /api/games` with the host's name, and optionally settings.
+/// `POST /api/games` with the host's name, and optionally settings or practice.
 #[derive(Debug, Deserialize)]
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 pub struct CreateBody {
@@ -151,6 +153,10 @@ pub struct CreateBody {
     #[serde(default)]
     #[cfg_attr(feature = "ts", ts(optional))]
     pub settings: Option<Settings>,
+    /// Use last season's bracket instead, whatever the date.
+    #[serde(default)]
+    #[cfg_attr(feature = "ts", ts(optional))]
+    pub practice: Option<bool>,
 }
 
 /// `POST /api/games/{code}/join`.

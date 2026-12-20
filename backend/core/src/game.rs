@@ -106,6 +106,9 @@ pub struct Game {
     pub lots: Vec<Lot>,
     /// The first round-of-64 tip-off. Start is refused from then on.
     pub cutoff: Millis,
+    /// On a past season's bracket: every result scores, whenever it was played.
+    #[serde(default)]
+    pub practice: bool,
     pub phase: Phase,
     pub(crate) next_player: u32,
 }
@@ -117,6 +120,7 @@ impl Game {
         host_name: &str,
         field: &Field,
         cutoff: Millis,
+        practice: bool,
     ) -> Result<Event, Reject> {
         let host_name = clean_name(host_name).ok_or(Reject::BadName)?;
         if !settings.is_valid() {
@@ -130,6 +134,7 @@ impl Game {
             host_name,
             lots: field.lots(),
             cutoff,
+            practice,
         })
     }
 
@@ -149,6 +154,7 @@ impl Game {
             host_name,
             lots,
             cutoff,
+            practice,
         } = event
         else {
             return None;
@@ -165,6 +171,7 @@ impl Game {
             players: BTreeMap::from([(host, player)]),
             lots: lots.clone(),
             cutoff: *cutoff,
+            practice: *practice,
             phase: Phase::Lobby,
             next_player: 1,
         })

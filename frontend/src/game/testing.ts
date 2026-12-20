@@ -30,6 +30,7 @@ export function lobbyGame(): Game {
       { id: 3, slots: [14, 30] },
     ],
     cutoff: 2_000_000_000_000,
+    practice: false,
     phase: { phase: "lobby" },
     next_player: 1,
   };

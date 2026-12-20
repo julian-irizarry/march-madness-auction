@@ -40,7 +40,7 @@ pub fn p(n: u32) -> Actor {
 
 /// A lobby with the host and `others` more players, each log returned alongside.
 pub fn lobby(others: &[&str]) -> (Game, Vec<Event>) {
-    let created = Game::create(Settings::default(), "Priya", &field(), CUTOFF).unwrap();
+    let created = Game::create(Settings::default(), "Priya", &field(), CUTOFF, false).unwrap();
     let mut game = Game::from_created(&created).unwrap();
     let mut log = vec![created];
     for name in others {

@@ -221,6 +221,24 @@
   color: #c9b0a4;
 }
 
+.home-note--warn {
+  color: #ffb14e;
+}
+
+.home-link {
+  align-self: flex-start;
+  margin-top: 10px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: "Silkscreen", monospace;
+  font-size: 22px;
+  line-height: 28px;
+  color: #efe6dc;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
 .home-alert {
   margin: 12px 0 0;
   font-size: 28px;

@@ -138,11 +138,11 @@ impl Server {
     }
 
     pub async fn create(&self, name: &str) -> Seat {
-        let res = self
-            .post("/api/games", json!({ "name": name }))
-            .send()
-            .await
-            .unwrap();
+        self.create_with(json!({ "name": name })).await
+    }
+
+    pub async fn create_with(&self, body: Value) -> Seat {
+        let res = self.post("/api/games", body).send().await.unwrap();
         assert_eq!(res.status(), 201, "create");
         seat(res).await
     }

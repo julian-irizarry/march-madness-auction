@@ -57,6 +57,7 @@ function describeTape(code: string, s: Snapshot): Tape {
   const game = s.game;
   const players = Object.values(game.players);
   const me = s.you === null ? null : game.players[s.you];
+  const tag = game.practice ? "PRACTICE · " : "";
   switch (game.phase.phase) {
     case "lobby":
       return {
@@ -64,6 +65,7 @@ function describeTape(code: string, s: Snapshot): Tape {
         status: "LOBBY",
         live: false,
         detail:
+          tag +
           `${players.length} WAITING` +
           (s.you === game.host ? " · YOU HOST" : ""),
         progress: 0,
@@ -75,6 +77,7 @@ function describeTape(code: string, s: Snapshot): Tape {
         status: "LIVE",
         live: true,
         detail:
+          tag +
           `${sold} OF ${game.lots.length} SOLD` +
           (me ? ` · $${me.balance} LEFT` : ""),
         progress: sold / Math.max(1, game.lots.length),
@@ -87,9 +90,10 @@ function describeTape(code: string, s: Snapshot): Tape {
         status: "FINAL",
         live: false,
         detail:
-          rank < 0
+          tag +
+          (rank < 0
             ? plural(players.length, "PLAYER")
-            : `#${rank + 1} OF ${players.length} · ${plural(s.standings[rank].points, "PT")}`,
+            : `#${rank + 1} OF ${players.length} · ${plural(s.standings[rank].points, "PT")}`),
         progress: 1,
       };
     }
@@ -141,6 +145,7 @@ const HomePage = () => {
   const [codeFocus, setCodeFocus] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirm, setConfirm] = useState(false);
 
   const menuRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const tuneTimer = useRef<number | undefined>(undefined);
@@ -176,6 +181,7 @@ const HomePage = () => {
   const go = (next: Screen) => {
     window.clearTimeout(tuneTimer.current);
     setError(null);
+    setConfirm(false);
     if (still) {
       setScreen(next);
       return;
@@ -249,6 +255,16 @@ const HomePage = () => {
     const n = playerName();
     if (n) {
       void attempt(async () => open((await api.create(n)).code));
+    }
+  };
+
+  const practice = (e: FormEvent) => {
+    e.preventDefault();
+    const n = playerName();
+    if (n) {
+      void attempt(async () =>
+        open((await api.create(n, undefined, true)).code),
+      );
     }
   };
 
@@ -352,7 +368,10 @@ const HomePage = () => {
               )}
 
               {screen === "host" && (
-                <form className="home-form" onSubmit={host}>
+                <form
+                  className="home-form"
+                  onSubmit={confirm ? practice : host}
+                >
                   <label htmlFor="home-host-name" className="home-label">
                     ENTER YOUR NAME
                   </label>
@@ -367,20 +386,60 @@ const HomePage = () => {
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                   />
-                  <p className="home-note">
-                    {closed ??
-                      `${season?.year ?? ""} BRACKET · $${BUDGET} EACH`.trim()}
-                  </p>
+                  {confirm ? (
+                    <p className="home-note home-note--warn">
+                      PRACTICE ON THE {season?.practice} BRACKET? IT COUNTS FOR
+                      NOTHING. EVERY RESULT IS ALREADY IN.
+                    </p>
+                  ) : (
+                    <p className="home-note">
+                      {closed ??
+                        `${season?.year ?? ""} BRACKET · $${BUDGET} EACH`.trim()}
+                    </p>
+                  )}
+                  {!confirm && season?.practice != null && (
+                    <button
+                      type="button"
+                      className="home-link"
+                      onClick={() => {
+                        setError(null);
+                        setConfirm(true);
+                      }}
+                    >
+                      OR PRACTICE ON THE {season.practice} BRACKET ›
+                    </button>
+                  )}
                   {alert}
                   <div className="home-actions">
-                    <button
-                      type="submit"
-                      className="home-btn"
-                      disabled={busy || closed !== null}
-                    >
-                      START THE AUCTION
-                    </button>
-                    {back}
+                    {confirm ? (
+                      <>
+                        <button
+                          type="submit"
+                          className="home-btn"
+                          disabled={busy}
+                        >
+                          YES, PRACTICE
+                        </button>
+                        <button
+                          type="button"
+                          className="home-btn home-btn--ghost"
+                          onClick={() => setConfirm(false)}
+                        >
+                          NO
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <button
+                          type="submit"
+                          className="home-btn"
+                          disabled={busy || closed !== null}
+                        >
+                          START THE AUCTION
+                        </button>
+                        {back}
+                      </>
+                    )}
                   </div>
                 </form>
               )}

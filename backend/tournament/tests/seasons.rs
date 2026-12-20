@@ -247,7 +247,7 @@ fn auction_standings_from_real_results() {
     let t = season(Y2026, 2026);
     let field = t.field().unwrap();
     let cutoff = t.cutoff().unwrap();
-    let created = Game::create(Settings::default(), "Priya", &field, cutoff).unwrap();
+    let created = Game::create(Settings::default(), "Priya", &field, cutoff, false).unwrap();
     let mut game = Game::from_created(&created).unwrap();
     let guest = |name: &str| Envelope {
         actor: Actor::Guest,

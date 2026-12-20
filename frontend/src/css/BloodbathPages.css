@@ -603,6 +603,21 @@
 }
 
 /* Shown over any game page while the socket reconnects. */
+.practice-banner {
+  position: fixed;
+  bottom: 12px;
+  left: 12px;
+  z-index: 50;
+  padding: 4px 12px;
+  border: 1px dashed #ffb14e;
+  background: rgba(20, 10, 8, 0.94);
+  color: #ffb14e;
+  font-family: "Barlow Condensed", sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
 .connection-banner {
   position: fixed;
   top: 12px;

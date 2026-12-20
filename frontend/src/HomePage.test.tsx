@@ -31,6 +31,7 @@ const CLOSED = {
   cutoff: null,
   open: false,
   over: false,
+  practice: 2026,
 };
 const OPEN = {
   year: 2026,
@@ -39,6 +40,7 @@ const OPEN = {
   cutoff: NOW + 3 * 86_400_000,
   open: true,
   over: false,
+  practice: 2025,
 };
 
 type Route = { status?: number; body: unknown };
@@ -68,6 +70,7 @@ function lobby(code: string) {
       },
       lots: [],
       cutoff: OPEN.cutoff,
+      practice: false,
       phase: { phase: "lobby" },
       next_player: 2,
     },
@@ -133,6 +136,42 @@ describe("HomePage", () => {
       }),
     );
     expect(JSON.parse(localStorage.getItem("mma:games")!)).toEqual(["K7P2QX"]);
+  });
+
+  it("asks before starting a practice game on last season", async () => {
+    serve({
+      "/api/season": { body: CLOSED },
+      "/api/games": { body: { code: "P4X2QA", player: 0 } },
+    });
+    render(<HomePage />);
+
+    fireEvent.click(
+      await screen.findByRole("button", { name: /host a game/i }),
+    );
+    fireEvent.click(
+      await screen.findByRole("button", { name: /practice on the 2026/i }),
+    );
+    expect(await screen.findByText(/counts for nothing/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^no$/i }));
+    expect(screen.queryByText(/counts for nothing/i)).toBeNull();
+
+    fireEvent.click(
+      screen.getByRole("button", { name: /practice on the 2026/i }),
+    );
+    fireEvent.change(screen.getByLabelText(/enter your name/i), {
+      target: { value: "Ryan" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /yes, practice/i }));
+
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith("/game/P4X2QA");
+    });
+    expect(globalThis.fetch).toHaveBeenCalledWith(
+      "/api/games",
+      expect.objectContaining({
+        body: JSON.stringify({ name: "Ryan", practice: true }),
+      }),
+    );
   });
 
   it("explains why the server refused a join", async () => {

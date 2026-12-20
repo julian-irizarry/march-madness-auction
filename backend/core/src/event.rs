@@ -13,6 +13,9 @@ pub enum Event {
         host_name: String,
         lots: Vec<Lot>,
         cutoff: Millis,
+        /// On a past season's bracket, for trying the game out.
+        #[serde(default)]
+        practice: bool,
     },
     PlayerJoined {
         player: PlayerId,

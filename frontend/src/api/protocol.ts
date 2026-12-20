@@ -61,9 +61,17 @@ export type Game = { settings: Settings, host: PlayerId, players: { [key in Play
 /**
  * The first round-of-64 tip-off. Start is refused from then on.
  */
-cutoff: number, phase: Phase, next_player: number, };
+cutoff: number, 
+/**
+ * On a past season's bracket: every result scores, whenever it was played.
+ */
+practice: boolean, phase: Phase, next_player: number, };
 
-export type Event = { "event": "created", settings: Settings, host_name: string, lots: Array<Lot>, cutoff: number, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, };
+export type Event = { "event": "created", settings: Settings, host_name: string, lots: Array<Lot>, cutoff: number, 
+/**
+ * On a past season's bracket, for trying the game out.
+ */
+practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, };
 
 export type Reject = { "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, };
 
@@ -95,7 +103,11 @@ export type ClientCommand = { "cmd": "bid", lot: LotId, amount: number, } | { "c
 
 export type ClientMessage = { req?: number, } & ({ "cmd": "bid", lot: LotId, amount: number, } | { "cmd": "start" } | { "cmd": "pause" } | { "cmd": "resume" } | { "cmd": "kick", player: PlayerId, } | { "cmd": "leave" } | { "cmd": "configure", settings: Settings, } | { "cmd": "resync" });
 
-export type ServerMessage = { "type": "snapshot", now: number, you: PlayerId | null, standings: Array<Standing>, code: GameCode, year: number, seq: number, game: Game, field: Field, } | { "type": "event", seq: number, now: number, } & ({ "event": "created", settings: Settings, host_name: string, lots: Array<Lot>, cutoff: number, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, }) | { "type": "ack", req: number | null, seq: number | null, } | { "type": "reject", req: number | null, } & ({ "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, }) | { "type": "season", now: number, year: number, matches: Array<Match>, standings: Array<Standing>, } | { "type": "error", req: number | null, error: string, };
+export type ServerMessage = { "type": "snapshot", now: number, you: PlayerId | null, standings: Array<Standing>, code: GameCode, year: number, seq: number, game: Game, field: Field, } | { "type": "event", seq: number, now: number, } & ({ "event": "created", settings: Settings, host_name: string, lots: Array<Lot>, cutoff: number, 
+/**
+ * On a past season's bracket, for trying the game out.
+ */
+practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, }) | { "type": "ack", req: number | null, seq: number | null, } | { "type": "reject", req: number | null, } & ({ "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, }) | { "type": "season", now: number, year: number, matches: Array<Match>, standings: Array<Standing>, } | { "type": "error", req: number | null, error: string, };
 
 export type SeasonInfo = { year: number, now: number, 
 /**
@@ -109,11 +121,19 @@ cutoff: number | null,
 /**
  * A game made now could still start.
  */
-open: boolean, over: boolean, };
+open: boolean, over: boolean, 
+/**
+ * The past season practice games use, once its bracket is known.
+ */
+practice: number | null, };
 
 export type SeasonMatches = { year: number, matches: Array<Match>, };
 
-export type CreateBody = { name: string, settings?: Settings, };
+export type CreateBody = { name: string, settings?: Settings, 
+/**
+ * Use last season's bracket instead, whatever the date.
+ */
+practice?: boolean, };
 
 export type JoinBody = { name: string, };
 
