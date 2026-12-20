@@ -3,12 +3,13 @@ import {
   BAYER,
   clamp,
   FLOOR,
+  glint,
   hex,
   inside,
   lut,
   PAINT,
-  type Pen,
   pen,
+  type Pen,
   pick,
   QPAL,
   type RGB,
@@ -49,10 +50,8 @@ type Flame = {
   host: boolean;
   gutter: boolean;
 };
-type Outline = { edge: [number, number][]; top: [number, number] };
 
 const FLAME = ["#fff6d0", "#ffd25a", "#ff8a1e", "#d8392c"];
-const GLOW: RGB[] = ["#5e1416", "#aea38a", "#efe6dc"].map(hex);
 // Frames: the strike flares the circle on frame 6, the flare fades over 28, smoke rises over 40.
 const STRIKE = 40;
 const FLARE = 28;
@@ -210,7 +209,6 @@ export class LobbyScene {
   private sprites: Partial<
     Record<"props" | "chalk" | "clip" | "match", HTMLCanvasElement>
   > = {};
-  private outlines = new Map<HTMLCanvasElement, Outline>();
   private auctioneerData?: Uint8ClampedArray;
   private matchHead: [number, number] = [0, 0];
   private was = new Set<number>();
@@ -252,7 +250,7 @@ export class LobbyScene {
     c.drawImage(this.clip(), 0, 0);
     c.drawImage(this.matchbox(), 0, 0);
     if (v.hot)
-      this.glint(p, v.hot === "clip" ? this.clip() : this.matchbox(), f, still);
+      glint(p, v.hot === "clip" ? this.clip() : this.matchbox(), f, still);
     this.auctioneer(p, f, still);
 
     const flames: Flame[] = [];
@@ -691,55 +689,6 @@ export class LobbyScene {
     p.px(hx, hy, "#d8392c");
     this.matchHead = [hx, hy];
     return (this.sprites.match = k);
-  }
-
-  // An old-game "clue" highlight: a shimmering outline round the object, and a glint.
-  private glint(p: Pen, k: HTMLCanvasElement, f: number, still: boolean): void {
-    let o = this.outlines.get(k);
-    if (!o) {
-      const d = k.getContext("2d")!.getImageData(0, 0, W, H).data;
-      const solid = (x: number, y: number) => {
-        const i = (y * W + x) * 4;
-        return d[i + 3] > 0 && d[i] + d[i + 1] + d[i + 2] > 40;
-      };
-      const edge: [number, number][] = [];
-      let top: [number, number] = [0, H];
-      for (let y = 1; y < H - 1; y++)
-        for (let x = 1; x < W - 1; x++) {
-          if (solid(x, y)) {
-            if (y < top[1]) top = [x, y];
-            continue;
-          }
-          if (
-            solid(x - 1, y) ||
-            solid(x + 1, y) ||
-            solid(x, y - 1) ||
-            solid(x, y + 1)
-          )
-            edge.push([x, y]);
-        }
-      o = { edge, top };
-      this.outlines.set(k, o);
-    }
-    const lv = still ? 0.85 : 0.55 + 0.4 * Math.sin(f * 0.4);
-    for (const [x, y] of o.edge)
-      p.px(
-        x,
-        y,
-        rgb(pick(GLOW, lv + (((x + y + f) >> 2) & 1 ? 0.1 : -0.1), x, y)),
-      );
-    const s = still ? 2 : [0, 1, 2, 3, 2, 1][Math.floor(f / 3) % 6];
-    const gx = o.top[0] + 4,
-      gy = o.top[1] - 3;
-    for (let i = 1; i <= s; i++)
-      for (const [dx, dy] of [
-        [i, 0],
-        [-i, 0],
-        [0, i],
-        [0, -i],
-      ])
-        p.px(gx + dx, gy + dy, i === s ? "#aea38a" : "#efe6dc");
-    if (s) p.px(gx, gy, "#efe6dc");
   }
 
   // The auctioneer from home, gripping the edge of the screen and leaning in, barely visible.

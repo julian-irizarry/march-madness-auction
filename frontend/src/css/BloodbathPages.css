@@ -106,3 +106,99 @@
   color: var(--bloodbath-copy-muted);
   font-size: 1rem;
 }
+
+/* How to play: which sample screen this is, and the way on. */
+.tour-bar {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  z-index: 1400;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  font-family: "Barlow Condensed", sans-serif;
+}
+
+/* The lobby's clipboard sits in that corner; the floor between it and the matches is clear. */
+.tour-bar--lobby {
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+}
+
+.tour-bar p {
+  margin: 0;
+}
+
+.tour-bar__panel {
+  width: min(380px, calc(100vw - 20px));
+  box-sizing: border-box;
+  padding: 10px 14px 12px;
+  border: 1px dashed #ffb14e;
+  background: rgba(20, 10, 8, 0.96);
+  color: #efe6dc;
+  animation: tour-in 0.16s steps(4);
+}
+
+@keyframes tour-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.tour-bar__where {
+  color: #ffb14e;
+  letter-spacing: 0.12em;
+}
+
+.tour-bar__tip {
+  margin-top: 2px !important;
+  font-size: 0.95rem;
+  line-height: 1.25;
+  color: #d9cfbd;
+}
+
+.tour-bar__nav {
+  margin-top: 10px;
+  display: flex;
+  gap: 8px;
+}
+
+.tour-bar__btn,
+.tour-bar__chip {
+  padding: 5px 12px;
+  border: 1px solid #ffb14e;
+  background: #ffb14e;
+  color: #140606;
+  font: inherit;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tour-bar__btn--ghost,
+.tour-bar__chip {
+  background: rgba(20, 10, 8, 0.94);
+  color: #ffb14e;
+}
+
+.tour-bar__chip {
+  border-style: dashed;
+}
+
+.tour-bar__btn:hover,
+.tour-bar__btn:focus-visible,
+.tour-bar__chip:hover,
+.tour-bar__chip:focus-visible {
+  outline: 2px solid #efe6dc;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-bar__panel {
+    animation: none;
+  }
+}

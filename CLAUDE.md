@@ -37,6 +37,7 @@ March Madness Auction -- a real-time auction game where players bid on NCAA tour
 - `frontend/src/LobbyPage.tsx` -- The lobby: a séance circle of candles on center court, one per player, up to 16 (`lobby/scene.ts` draws it with the same engine, `home/pixels.ts`; `lobby/seats.ts` says who sits where). Kicks, leaving and starting play their animation before the command goes out.
 - `frontend/src/StandingsPage.tsx` -- A drafted game: the bracket chalked on a dark wall with a magnifying glass, candles per player, a heart monitor and a ledger (`standings/scene.ts`, `standings/wall.ts`); pulling the lamp chain shows the same numbers as a plain page (`standings/LitView.tsx`). Everything is derived in `standings/model.ts`.
 - `frontend/src/GamePage.tsx` -- Main game UI with bidding interface.
+- `frontend/src/TourRoute.tsx` -- How to play's `/how/:step`: the lobby, auction and standings pages fed sample games cut from `standings/sample-2026.json` (`tour/samples.ts`), with commands answered in the browser and the clock stopped.
 
 ## Commands
 
