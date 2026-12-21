@@ -425,8 +425,10 @@ export class Ambience {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
   private composer: Composer | null = null;
+  private out: AudioNode | null = null;
   private timer: number | undefined;
   private sleep: number | undefined;
+  private boot: number | undefined;
   private on = false;
 
   start(): boolean {
@@ -443,25 +445,35 @@ export class Ambience {
       squash.connect(master).connect(ctx.destination);
       this.ctx = ctx;
       this.master = master;
-      this.composer = new Composer(ctx, squash, Math.random);
+      this.out = squash;
     }
-    const ctx = this.ctx,
-      composer = this.composer!;
+    const ctx = this.ctx;
     window.clearTimeout(this.sleep);
     void ctx.resume();
     this.on = true;
-    composer.reset(ctx.currentTime);
-    this.master!.gain.cancelScheduledValues(ctx.currentTime);
-    this.master!.gain.setTargetAtTime(VOLUME, ctx.currentTime, 0.8);
-    const plan = () => composer.plan(ctx.currentTime + 1.5);
-    plan();
-    window.clearInterval(this.timer);
-    this.timer = window.setInterval(plan, 300);
+    // The context must start in the click; the composer's buffers are built after it paints.
+    window.clearTimeout(this.boot);
+    this.boot = window.setTimeout(() => {
+      if (!this.on) return;
+      const composer = (this.composer ??= new Composer(
+        ctx,
+        this.out!,
+        Math.random,
+      ));
+      composer.reset(ctx.currentTime);
+      this.master!.gain.cancelScheduledValues(ctx.currentTime);
+      this.master!.gain.setTargetAtTime(VOLUME, ctx.currentTime, 0.8);
+      const plan = () => composer.plan(ctx.currentTime + 1.5);
+      plan();
+      window.clearInterval(this.timer);
+      this.timer = window.setInterval(plan, 300);
+    }, 50);
     return true;
   }
 
   stop(): void {
     this.on = false;
+    window.clearTimeout(this.boot);
     window.clearInterval(this.timer);
     const ctx = this.ctx;
     if (!ctx) return;
@@ -471,8 +483,8 @@ export class Ambience {
   }
 
   flicker(): void {
-    if (this.on && this.ctx)
-      this.composer!.flicker(this.ctx.currentTime + 0.02);
+    if (this.on && this.ctx && this.composer)
+      this.composer.flicker(this.ctx.currentTime + 0.02);
   }
 
   close(): void {

@@ -8,7 +8,10 @@ import "./css/AuctionBiddingPanel.css";
 interface AuctionBiddingPanelProps {
   currentHighestBid: number;
   currentBidder: string;
-  countdown: number;
+  /** Milliseconds left on the clock, read on each render. */
+  msLeft: () => number;
+  /** Whether the clock is running: only this panel re-renders as it counts. */
+  ticking: boolean;
   balance: number;
   team: TeamInfo;
   /** Bidding is open to this browser. */
@@ -109,7 +112,8 @@ function formatCountdown(value: number) {
   return `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
 }
 
-function AuctionPanelFrame() {
+// Never changes, so it isn't rebuilt as the clock counts.
+const AuctionPanelFrame = React.memo(function AuctionPanelFrame() {
   const outerPath =
     "M124 446 L156 218 L240 154 H452 L492 108 L550 74 H730 L788 108 L828 154 H1040 L1124 218 L1156 446 L1108 476 H792 L764 506 H516 L488 476 H172 Z";
   const innerPath =
@@ -432,9 +436,21 @@ function AuctionPanelFrame() {
       />
     </svg>
   );
-}
+});
 
 function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
+  // Re-render as each second turns over, not on a fixed beat.
+  const [, setTick] = React.useState(0);
+  const ms = props.msLeft();
+  React.useEffect(() => {
+    if (!props.ticking || ms <= 0) return;
+    const t = window.setTimeout(
+      () => setTick((n) => n + 1),
+      (ms % 1000 || 1000) + 5,
+    );
+    return () => window.clearTimeout(t);
+  });
+  const countdown = Math.max(0, Math.ceil(ms / 1000));
   const hasActiveTeam = Boolean(props.team.shortName);
   const isSeedBundle =
     props.team.region === "bundle" &&
@@ -468,7 +484,7 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
 
   return (
     <div
-      className={`bid-panel-shell ${hasActiveTeam ? "bid-panel-shell--active" : "bid-panel-shell--idle"} ${props.countdown <= 3 ? "bid-panel-shell--urgent" : ""}`}
+      className={`bid-panel-shell ${hasActiveTeam ? "bid-panel-shell--active" : "bid-panel-shell--idle"} ${countdown <= 3 ? "bid-panel-shell--urgent" : ""}`}
       style={panelStyle}
     >
       <div className="bid-panel">
@@ -477,10 +493,10 @@ function AuctionBiddingPanel(props: AuctionBiddingPanelProps) {
         <div className="bid-panel__content">
           <div className="bid-panel__timer-anchor">
             <div
-              className={`bid-panel__timer ${props.countdown <= 3 ? "bid-panel__timer--urgent" : ""}`}
+              className={`bid-panel__timer ${countdown <= 3 ? "bid-panel__timer--urgent" : ""}`}
             >
               <span className="bid-panel__timer-value">
-                {formatCountdown(props.countdown)}
+                {formatCountdown(countdown)}
               </span>
             </div>
           </div>

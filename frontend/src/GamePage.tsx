@@ -12,7 +12,7 @@ import {
   remainingTeams as upcomingTeams,
   teamNames,
 } from "./game/teams";
-import { type GameState, type UseGame, useTicker } from "./game/useGame";
+import { type GameState, type UseGame } from "./game/useGame";
 import { useReducedMotion } from "./home/hooks";
 import { pairRegions, SEED_ORDER } from "./standings/model";
 import { type TeamInfo, normalizeTeamKey } from "./Utils";
@@ -94,10 +94,9 @@ function GamePage({ game, state, intro }: GamePageProps) {
   const highBid = high?.amount ?? 0;
   const bidder = high ? (g.players[high.player]?.name ?? "") : "";
 
-  // Deadlines are server timestamps; each browser counts down on its own.
-  useTicker(Boolean(auction) && paused === null);
-  const msLeft = auction ? (paused ?? auction.lot.deadline - game.now()) : 0;
-  const countdown = Math.max(0, Math.ceil(msLeft / 1000));
+  // Deadlines are server timestamps; each browser counts down on its own, in the bid panel alone.
+  const msLeft = () =>
+    auction ? (paused ?? auction.lot.deadline - game.now()) : 0;
 
   const handleBid = async (amount: number) => {
     if (!auction) return null;
@@ -231,7 +230,8 @@ function GamePage({ game, state, intro }: GamePageProps) {
         <AuctionBiddingPanel
           currentHighestBid={highBid}
           currentBidder={bidder}
-          countdown={countdown}
+          msLeft={msLeft}
+          ticking={Boolean(auction) && paused === null}
           balance={balance}
           team={team}
           canBid={you !== null && paused === null}
