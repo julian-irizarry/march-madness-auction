@@ -56,6 +56,8 @@ export class AuctionScene {
   /** A flashlight in place of the lamp: where its beam lands on screen. */
   beam: { x: number; y: number } | null = null;
   private darks = new Map<string, HTMLCanvasElement>();
+  private lights = new Map<string, Float64Array>();
+  private scratch: ImageData | null = null;
 
   constructor(ctx: CanvasRenderingContext2D, strip = W, tall = H) {
     this.ctx = ctx;
@@ -235,15 +237,28 @@ export class AuctionScene {
   }
 
   /** The room seen with the view's corner at (`cx`, `cy`) on the wall, lit by the lamp or the beam. */
-  private view(cx: number, cy: number): ImageData {
+  /** `passing`: a frame of a glide, drawn into one reused buffer and not kept. */
+  private view(cx: number, cy: number, passing: boolean): ImageData {
     const kx = Math.round(cx),
       ky = Math.round(cy),
       b = this.beam;
-    const key = `${kx},${ky},${b ? Math.round(b.x) + "," + Math.round(b.y) : ""}`;
+    const lit = b ? `${Math.round(b.x)},${Math.round(b.y)}` : "";
+    const key = `${kx},${ky},${lit}`;
     const hit = this.cache.get(key);
     if (hit) return hit;
     this.build();
-    const img = this.ctx.createImageData(W, H),
+    // The light on each screen pixel depends only on the beam: worked out once per beam.
+    let lm = this.lights.get(lit);
+    if (!lm) {
+      lm = new Float64Array(W * H);
+      for (let y = 0; y < H; y++)
+        for (let x = 0; x < W; x++) lm[y * W + x] = this.light(x, y);
+      if (this.lights.size >= KEEP) this.lights.clear();
+      this.lights.set(lit, lm);
+    }
+    const img = passing
+        ? (this.scratch ??= this.ctx.createImageData(W, H))
+        : this.ctx.createImageData(W, H),
       d = img.data,
       S = this.strip;
     for (let y = 0; y < H; y++)
@@ -253,7 +268,7 @@ export class AuctionScene {
           i = sy * S + sx;
         const c = pick(
           PALS[this.pal[i]],
-          this.lvl[i] * this.light(x, y),
+          this.lvl[i] * lm[y * W + x],
           x + kx,
           y + ky,
         );
@@ -263,6 +278,7 @@ export class AuctionScene {
         d[o + 2] = c[2];
         d[o + 3] = 255;
       }
+    if (passing) return img;
     if (this.cache.size >= KEEP) this.cache.clear();
     this.cache.set(key, img);
     return img;
@@ -331,8 +347,9 @@ export class AuctionScene {
     cx: number,
     cy: number,
     dim: boolean,
+    passing = false,
   ): void {
-    this.ctx.putImageData(this.view(cx, cy), 0, 0);
+    this.ctx.putImageData(this.view(cx, cy, passing), 0, 0);
     if (!this.beam) this.lamp(pen(this.ctx), f, still);
     over();
     const dk = this.dark();

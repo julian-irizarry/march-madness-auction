@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 
+import { SWEEP_GLIDE_MS } from "./finale";
 import { AuctionScene, H, W } from "./scene";
 import {
   CENTER,
@@ -34,6 +35,8 @@ type Props = {
   /** Light the championship in the middle instead of `at`. */
   center?: boolean;
   pick?: Pick;
+  /** Glide the light slowly, for the ending's sweep. */
+  slow?: boolean;
 };
 
 /** The room behind the auction, where a flashlight walks the bracket chalked on the wall. */
@@ -44,11 +47,12 @@ export function AuctionCanvas({
   at,
   center = false,
   pick,
+  slow = false,
 }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const walk = Boolean(sides && regions);
-  const latest = useRef({ still, sides, regions, at, center, pick });
-  latest.current = { still, sides, regions, at, center, pick };
+  const latest = useRef({ still, sides, regions, at, center, pick, slow });
+  latest.current = { still, sides, regions, at, center, pick, slow };
   // The chalked wall, dropped whenever the bracket's contents change.
   const wall = useRef<HTMLCanvasElement | null>(null);
   const wallKey = useMemo(
@@ -89,9 +93,14 @@ export function AuctionCanvas({
       cy = first[1],
       last = "",
       timer: number | undefined,
+      frame = 0,
+      gone = false,
       glowId = -1,
-      glowFrom = 0;
+      glowFrom = 0,
+      bx: number = BEAM.x[latest.current.at.side],
+      glide: { from: number[]; to: number[]; at: number } | null = null;
     const tick = () => {
+      if (gone) return;
       f++;
       const {
         still: calm,
@@ -100,25 +109,44 @@ export function AuctionCanvas({
         pick: p,
         sides: sd,
         regions: rg,
+        slow: lazy,
       } = latest.current;
       let moving = false,
         near = true;
       if (walk) {
         const [gx, gy] = goal(a, mid);
-        const ease = (c: number, g: number) =>
-          calm || Math.abs(g - c) < 1 ? g : c + (g - c) * 0.22;
-        cx = ease(cx, gx);
-        cy = ease(cy, gy);
-        moving = cx !== gx || cy !== gy;
-        near = Math.abs(gx - cx) < 24 && Math.abs(gy - cy) < 24;
-        // The beam swings ahead of the wall, then settles back on it.
-        const lead = (d: number) => Math.max(-70, Math.min(70, d * 0.35));
-        scene.beam = {
-          x: (mid ? W / 2 : BEAM.x[a.side]) + lead(gx - cx),
-          y: BEAM.y + lead(gy - cy),
-        };
+        // In the ending the beam holds the middle and the wall pans under it.
+        const bgx = mid || lazy ? W / 2 : BEAM.x[a.side];
+        if (lazy && !calm) {
+          // Ease in and out to the next spot, the beam travelling with the wall.
+          const to = [gx, gy, bgx];
+          if (!glide || glide.to.some((v, i) => v !== to[i]))
+            glide = { from: [cx, cy, bx], to, at: performance.now() };
+          const t = Math.min(
+            1,
+            (performance.now() - glide.at) / SWEEP_GLIDE_MS,
+          );
+          const k = (1 - Math.cos(t * Math.PI)) / 2;
+          [cx, cy, bx] = glide.from.map((v, i) => v + (to[i] - v) * k);
+          moving = t < 1;
+          near = t > 0.85;
+          scene.beam = { x: bx, y: BEAM.y };
+        } else {
+          glide = null;
+          const ease = (c: number, g: number) =>
+            calm || Math.abs(g - c) < 1 ? g : c + (g - c) * 0.22;
+          cx = ease(cx, gx);
+          cy = ease(cy, gy);
+          bx = bgx;
+          moving = cx !== gx || cy !== gy;
+          near = Math.abs(gx - cx) < 24 && Math.abs(gy - cy) < 24;
+          // The beam swings ahead of the wall, then settles back on it.
+          const lead = (d: number) => Math.max(-70, Math.min(70, d * 0.35));
+          scene.beam = { x: bgx + lead(gx - cx), y: BEAM.y + lead(gy - cy) };
+        }
       }
-      const dim = !calm && scene.dipped(f);
+      // No flicker of the light in the ending.
+      const dim = !calm && !lazy && scene.dipped(f);
       const w = walk ? chalked() : null;
       // The glow's clock starts as the light arrives.
       if (p && p.id !== glowId && near) {
@@ -134,7 +162,7 @@ export function AuctionCanvas({
             : (1 - t * t) * (0.55 + 0.45 * Math.cos(t * Math.PI * 4));
       // Without a beam the lamp sways, so every frame differs; with one, only movement, a dip, a glow or a new wall does.
       const key = walk
-        ? `${Math.round(cx)},${Math.round(cy)},${dim},${calm},${glow.toFixed(2)}`
+        ? `${Math.round(cx)},${Math.round(cy)},${Math.round(bx)},${dim},${calm},${glow.toFixed(2)}`
         : `${f}`;
       if (key !== last || w !== latestWall) {
         last = key;
@@ -161,15 +189,23 @@ export function AuctionCanvas({
           cx,
           cy,
           dim,
+          glide !== null && moving,
         );
       }
       const busy = moving || glow > 0 || (p !== undefined && p.id !== glowId);
-      timer = window.setTimeout(tick, calm && !busy ? 500 : FRAME_MS);
+      // A glide draws every screen refresh, so it moves in even steps.
+      if (glide && moving) frame = requestAnimationFrame(tick);
+      else timer = window.setTimeout(tick, calm && !busy ? 500 : FRAME_MS);
     };
     let latestWall: HTMLCanvasElement | null = null;
     const faces = ["8px 'Silkscreen'", "16px 'Jersey 10'"];
     void Promise.all(faces.map((x) => document.fonts.load(x))).then(tick);
-    return () => window.clearTimeout(timer);
+    return () => {
+      // The fonts can finish loading after this, so the loop checks too.
+      gone = true;
+      window.clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [walk]);
 
   return (

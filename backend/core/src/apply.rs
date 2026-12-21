@@ -16,6 +16,7 @@ impl Game {
                         name: name.clone(),
                         balance: budget,
                         won: vec![],
+                        bids: 0,
                     },
                 );
                 self.next_player = self.next_player.max(player.0 + 1);
@@ -40,6 +41,8 @@ impl Game {
                         None => LotState::Between { deadline: 0 },
                     },
                     paused: None,
+                    bids: 0,
+                    rival: None,
                 });
             }
             Event::LotOpened { lot, deadline } => {
@@ -48,6 +51,8 @@ impl Game {
                     a.lot = LotState::Open {
                         deadline: *deadline,
                     };
+                    a.bids = 0;
+                    a.rival = None;
                 }
             }
             Event::BidPlaced {
@@ -56,7 +61,16 @@ impl Game {
                 deadline,
                 ..
             } => {
+                if let Some(p) = self.players.get_mut(player) {
+                    p.bids += 1;
+                }
                 if let Phase::Auction(a) = &mut self.phase {
+                    if let LotState::Bidding { high, .. } = &a.lot
+                        && high.player != *player
+                    {
+                        a.rival = Some(high.player);
+                    }
+                    a.bids += 1;
                     a.lot = LotState::Bidding {
                         high: Bid {
                             player: *player,
@@ -73,12 +87,18 @@ impl Game {
                 at,
                 next,
             } => {
+                let (bids, rival) = match &self.phase {
+                    Phase::Auction(a) => (a.bids, a.rival),
+                    _ => (0, None),
+                };
                 if let Some(p) = self.players.get_mut(player) {
                     p.balance -= price;
                     p.won.push(Purchase {
                         lot: *lot,
                         price: *price,
                         at: *at,
+                        bids,
+                        rival,
                     });
                 }
                 if let Phase::Auction(a) = &mut self.phase {

@@ -22,10 +22,49 @@ export interface Sample {
 
 export const SAMPLE_CODE = "SAMPLE";
 
-const drafted = sample as unknown as GameState & {
+const recorded = sample as unknown as GameState & {
   now: number;
   matches: Match[];
 };
+
+// Each player's bids, counted from the purchases: the buyer placed half of a lot's run (rounded up), its rival the rest.
+function tallied(players: Game["players"]): Game["players"] {
+  const placed = new Map<number, number>();
+  const add = (id: number, n: number) =>
+    placed.set(id, (placed.get(id) ?? 0) + n);
+  for (const [id, p] of Object.entries(players))
+    for (const w of p.won) {
+      add(Number(id), Math.ceil(w.bids / 2));
+      if (w.rival !== null) add(w.rival, Math.floor(w.bids / 2));
+    }
+  return Object.fromEntries(
+    Object.entries(players).map(([id, p]) => [
+      id,
+      { ...p, bids: placed.get(Number(id)) ?? 0 },
+    ]),
+  );
+}
+
+// The sample was recorded before bids were counted: each sale gets a made-up run of bids, a third of its price.
+const drafted = (() => {
+  const players = recorded.game.players,
+    ids = Object.keys(players).map(Number);
+  const runs = Object.fromEntries(
+    Object.entries(players).map(([id, p]) => {
+      const others = ids.filter((i) => i !== Number(id));
+      const won = p.won.map((w) => {
+        const bids = Math.max(1, Math.round(w.price / 3));
+        return {
+          ...w,
+          bids,
+          rival: bids > 1 ? others[w.lot % others.length] : null,
+        };
+      });
+      return [id, { ...p, won }];
+    }),
+  );
+  return { ...recorded, game: { ...recorded.game, players: tallied(runs) } };
+})();
 
 // How far into the auction it stops: the lot on the block is about this many in.
 const FROZEN_LOT = 23;
@@ -49,15 +88,22 @@ function withPlayers(
   game: Game,
   won: (id: PlayerId) => Purchase[],
 ): Game["players"] {
-  return Object.fromEntries(
-    Object.entries(game.players).map(([id, p]) => {
-      const mine = won(Number(id));
-      const spent = mine.reduce((n, w) => n + w.price, 0);
-      return [
-        id,
-        { name: p.name, balance: game.settings.budget - spent, won: mine },
-      ];
-    }),
+  return tallied(
+    Object.fromEntries(
+      Object.entries(game.players).map(([id, p]) => {
+        const mine = won(Number(id));
+        const spent = mine.reduce((n, w) => n + w.price, 0);
+        return [
+          id,
+          {
+            name: p.name,
+            balance: game.settings.budget - spent,
+            won: mine,
+            bids: 0,
+          },
+        ];
+      }),
+    ),
   );
 }
 
@@ -104,9 +150,7 @@ export function auctionSample(): Sample {
     {
       ...g,
       players: withPlayers(g, (id) =>
-        kept
-          .filter((s) => s.player === id)
-          .map(({ lot, price, at }) => ({ lot, price, at })),
+        kept.filter((s) => s.player === id).map(({ player: _, ...w }) => w),
       ),
       phase: {
         phase: "auction",
@@ -121,6 +165,8 @@ export function auctionSample(): Sample {
           deadline: now + 5_400,
         },
         paused: null,
+        bids: 1,
+        rival: null,
       },
     },
     now,

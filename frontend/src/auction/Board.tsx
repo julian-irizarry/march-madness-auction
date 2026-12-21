@@ -1,6 +1,10 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 
 import { AuctionCanvas, type Pick } from "./AuctionCanvas";
+import { SWEEP_START_MS, SWEEP_STEP_MS } from "./finale";
+import { useFold } from "./fold";
+import { Stats } from "./Stats";
+import type { AuctionStats } from "./stats";
 import { type Sides, type Spot, spotOf, type WallSlot } from "./wall";
 import "../css/Board.css";
 
@@ -46,6 +50,12 @@ type Props = {
   bidPanel: ReactNode;
   /** Open on the championship, then walk to the live region: the auction has just begun. */
   intro?: boolean;
+  stats?: AuctionStats;
+  liveSeed?: number | null;
+  /** Drawn over the board: the ending. */
+  over?: ReactNode;
+  /** The auction is over: the light sweeps each region, then settles on the championship. */
+  finale?: boolean;
 };
 
 // How long the light holds on the championship before walking to the first region.
@@ -61,10 +71,37 @@ export function Board(props: Props) {
   );
   const [intro, setIntro] = useState(Boolean(props.intro && walk));
   useEffect(() => {
-    if (!intro) return;
+    // The ending holds on the championship itself.
+    if (!intro || props.finale) return;
     const t = window.setTimeout(() => setIntro(false), INTRO_MS);
     return () => window.clearTimeout(t);
-  }, [intro]);
+  }, [intro, props.finale]);
+  // The ending's sweep: each region in turn, clockwise, then the championship.
+  useEffect(() => {
+    if (!props.finale || !walk) return;
+    const order: Spot[] = [
+      { side: 0, half: 0 },
+      { side: 1, half: 0 },
+      { side: 1, half: 1 },
+      { side: 0, half: 1 },
+    ];
+    const ts = order.map((s, i) =>
+      window.setTimeout(
+        () => {
+          setIntro(false);
+          setSpot(s);
+        },
+        SWEEP_START_MS + i * SWEEP_STEP_MS,
+      ),
+    );
+    ts.push(
+      window.setTimeout(
+        () => setIntro(true),
+        SWEEP_START_MS + order.length * SWEEP_STEP_MS,
+      ),
+    );
+    return () => ts.forEach((t) => window.clearTimeout(t));
+  }, [props.finale, walk]);
   // Any move of the light ends the intro.
   const setAt = (s: Spot | ((a: Spot) => Spot)) => {
     setIntro(false);
@@ -101,7 +138,7 @@ export function Board(props: Props) {
   }, [at]);
 
   return (
-    <div className="bd-board">
+    <div className={`bd-board${props.finale ? " is-finale" : ""}`}>
       <div className="bd-feed" aria-hidden="true" />
       <AuctionCanvas
         still={props.still}
@@ -109,12 +146,14 @@ export function Board(props: Props) {
         regions={props.regions}
         at={at}
         center={intro}
+        slow={props.finale}
         pick={pick}
       />
       <TopBar {...props} at={at} onSpot={setAt} />
       <Players {...props} />
       <main className="bd-board__center">
         {props.onPause ? <HostMenu {...props} /> : null}
+
         {props.bidPanel}
       </main>
       <Teams
@@ -125,12 +164,15 @@ export function Board(props: Props) {
           setPick({ region: e.region, seed: e.seed, id: Date.now() });
         }}
       />
+      {props.over}
     </div>
   );
 }
 
 function TopBar(props: Props & { at: Spot; onSpot: (s: Spot) => void }) {
-  const label = { live: "LIVE", paused: "PAUSED", done: "DONE" }[props.status];
+  const label = { live: "LIVE", paused: "PAUSED", done: "OFF AIR" }[
+    props.status
+  ];
   return (
     <header className="bd-board__top">
       <div className="bd-board__top-left">
@@ -138,14 +180,9 @@ function TopBar(props: Props & { at: Spot; onSpot: (s: Spot) => void }) {
           <span>BRACKET</span>
           <span>BLOODBATH</span>
         </div>
-        <div className="bd-tape">
-          <span className="bd-tape__tag">
-            {props.code ? `${props.code} · ` : ""}LOT
-          </span>
-          <span className="bd-tape__value">
-            {props.lot}/{props.lots}
-          </span>
-        </div>
+        {props.stats ? (
+          <Stats stats={props.stats} liveSeed={props.liveSeed ?? null} />
+        ) : null}
       </div>
 
       {props.sides ? (
@@ -176,6 +213,14 @@ function TopBar(props: Props & { at: Spot; onSpot: (s: Spot) => void }) {
       )}
 
       <div className="bd-board__top-right">
+        <div className="bd-tape bd-board__lot">
+          <span className="bd-tape__tag">
+            {props.code ? `${props.code} · ` : ""}LOT
+          </span>
+          <span className="bd-tape__value">
+            {props.lot}/{props.lots}
+          </span>
+        </div>
         {props.purse ? <Battery {...props.purse} /> : null}
         <div className={`bd-tape bd-tape--status is-${props.status}`}>
           <span className="bd-tape__dot" aria-hidden="true" />
@@ -210,16 +255,13 @@ function Battery({ left, budget }: { left: number; budget: number }) {
 
 /** The host's settings, behind one button: pause for now, more later. */
 function HostMenu(props: Props) {
-  const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
+  const fold = useFold(box);
+  const { open } = fold;
   useEffect(() => {
     if (!open) return;
     box.current?.querySelector<HTMLButtonElement>(".bd-menu__item")?.focus();
-    const away = (e: PointerEvent) => {
-      if (!box.current?.contains(e.target as Node)) setOpen(false);
-    };
     const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOpen(false);
       if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
       const items = [
         ...(box.current?.querySelectorAll<HTMLButtonElement>(
@@ -233,31 +275,26 @@ function HostMenu(props: Props) {
       const next = e.key === "ArrowDown" ? i + 1 : i - 1;
       items[(next + items.length) % items.length].focus();
     };
-    document.addEventListener("pointerdown", away);
     window.addEventListener("keydown", key, true);
-    return () => {
-      document.removeEventListener("pointerdown", away);
-      window.removeEventListener("keydown", key, true);
-    };
+    return () => window.removeEventListener("keydown", key, true);
   }, [open]);
 
   return (
-    <div className="bd-host" ref={box}>
+    <div className={`bd-host is-${fold.shown}`} ref={box} style={fold.style}>
       <button
         type="button"
-        className={`bd-tape bd-host__button bd-glint${open ? " is-on" : ""}`}
+        className="bd-tape bd-host__button bd-glint"
         aria-haspopup="menu"
         aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
+        onClick={(e) => fold.toggle(e.currentTarget)}
       >
         <span className="bd-tape__tag">HOST</span>
         <span className="bd-host__caret" aria-hidden="true">
-          {open ? "▴" : "▾"}
+          {open ? "▾" : "▴"}
         </span>
       </button>
-      {open ? (
+      {fold.shown !== "shut" ? (
         <div className="bd-menu" role="menu" aria-label="Host settings">
-          <p className="bd-menu__title">HOST SETTINGS</p>
           <button
             type="button"
             role="menuitem"

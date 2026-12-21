@@ -27,15 +27,23 @@ describe("applyEvent", () => {
     expect(game.players[0]).toEqual({
       name: "Priya",
       balance: 41,
-      won: [{ lot: 2, price: 9, at: 9500 }],
+      won: [{ lot: 2, price: 9, at: 9500, bids: 2, rival: 1 }],
+      bids: 1,
     });
-    expect(game.players[1]).toEqual({ name: "Dev", balance: 50, won: [] });
+    expect(game.players[1]).toEqual({
+      name: "Dev",
+      balance: 50,
+      won: [],
+      bids: 1,
+    });
     expect(game.phase).toEqual({
       phase: "auction",
       order: [2, 0, 1, 3],
       index: 1,
       lot: { state: "between", deadline: 43000 },
       paused: null,
+      bids: 0,
+      rival: null,
     });
   });
 
