@@ -113,11 +113,13 @@ describe("TourRoute", () => {
     );
     vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(screen.getByRole("button", { name: /strike the match/i }));
-    expect(
-      await screen.findByText(/the auction begins in/i),
-    ).toBeInTheDocument();
+    // The candles flare for two seconds before the count shows.
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(screen.queryByText(/the auction begins in/i)).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByText(/the auction begins in/i)).toBeInTheDocument();
     expect(screen.queryByText(/sample game · 2 of 3/i)).toBeNull();
-    await act(() => vi.advanceTimersByTimeAsync(5_000));
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
     expect(
       await screen.findByText(/sample game · 2 of 3/i),
     ).toBeInTheDocument();

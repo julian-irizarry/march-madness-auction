@@ -13,13 +13,12 @@ import type { GameState, UseGame } from "./game/useGame";
 import { STAGE_W, useReducedMotion, useStage } from "./home/hooks";
 import { plural } from "./home/season";
 import { LobbyCanvas } from "./lobby/LobbyCanvas";
-import { drawRulesSheet } from "./lobby/scene";
+import { COUNT_FROM, drawRulesSheet } from "./lobby/scene";
 import { MAX_PLACES, placeAt, seatBox, seatPlayers } from "./lobby/seats";
 import "./css/Lobby.css";
 
-// How long a candle smokes, or the match burns, before the command goes to the server.
+// How long a candle smokes before the kick goes to the server.
 const SNUFF_MS = 900;
-const STRIKE_MS = 1300;
 const STILL_MS = 300;
 const DAY = 86_400_000;
 
@@ -137,22 +136,27 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
       : null;
   const clock = useRef(game.now);
   clock.current = game.now;
-  const [countdownEnd, setCountdownEnd] = useState<number | null>(null);
+  const [countdown, setCountdown] = useState<{
+    from: number;
+    to: number;
+  } | null>(null);
   const [left, setLeft] = useState(0);
   useEffect(() => {
-    setCountdownEnd(
-      opensAt === null ? null : performance.now() + (opensAt - clock.current()),
+    const from = Date.now();
+    setCountdown(
+      opensAt === null
+        ? null
+        : { from, to: from + (opensAt - clock.current()) },
     );
   }, [opensAt]);
   useEffect(() => {
-    if (countdownEnd === null) return;
-    const step = () =>
-      setLeft(Math.ceil((countdownEnd - performance.now()) / 1000));
+    if (countdown === null) return;
+    const step = () => setLeft(Math.ceil((countdown.to - Date.now()) / 1000));
     step();
     const t = window.setInterval(step, 100);
     return () => window.clearInterval(t);
-  }, [countdownEnd]);
-  const counting = countdownEnd !== null;
+  }, [countdown]);
+  const counting = countdown !== null;
 
   const [snuffing, setSnuffing] = useState<number[]>([]);
   const [strikes, setStrikes] = useState(0);
@@ -219,13 +223,12 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
     }
   };
 
-  // The match strikes and the circle flares; then the auction starts.
+  // The match strikes as the start goes out; the candles flare when it lands.
   const strike = async () => {
     if (striking) return;
     setMessage("");
     setStriking(true);
     setStrikes((n) => n + 1);
-    await wait(still ? STILL_MS : STRIKE_MS);
     const why = describeOutcome(await game.send({ cmd: "start" }));
     if (why) {
       setMessage(why);
@@ -284,7 +287,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
         : "STRIKE THE MATCH";
 
   return (
-    <div className="lobby">
+    <div className={`lobby${counting ? " is-counting" : ""}`}>
       <div
         ref={stageRef}
         className="lobby-stage"
@@ -299,7 +302,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
           hot={hot}
           gutter={gutter}
           strikes={strikes}
-          countdownEnd={countdownEnd}
+          countdown={countdown}
         />
 
         <header className="lobby-head">
@@ -398,10 +401,14 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
 
         {counting ? (
           <div className="lobby-code lobby-count" role="status">
-            <p className="lobby-code__say">THE AUCTION BEGINS IN</p>
-            <p key={Math.max(1, left)} className="lobby-count__value">
-              {Math.max(1, left)}
-            </p>
+            {left <= COUNT_FROM ? (
+              <>
+                <p className="lobby-code__say">THE AUCTION BEGINS IN</p>
+                <p key={Math.max(1, left)} className="lobby-count__value">
+                  {Math.max(1, left)}
+                </p>
+              </>
+            ) : null}
           </div>
         ) : (
           <div className="lobby-code">

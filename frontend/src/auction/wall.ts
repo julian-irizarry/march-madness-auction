@@ -51,6 +51,9 @@ export function stop(side: number, half: number): [number, number] {
   return [side ? RX - 378 : 0, half ? BY - TY : 0];
 }
 
+/** The view centred on the championship, where the auction opens. */
+export const CENTER: [number, number] = [(RX - 378) / 2, (BY - TY) / 2];
+
 /** Team logos, loaded once; `onLoad` runs as each one arrives. */
 export function logoCache(onLoad: () => void) {
   const imgs = new Map<string, HTMLImageElement>();

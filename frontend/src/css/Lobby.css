@@ -517,7 +517,13 @@
   }
 }
 
-/* The start countdown: one number at a time, swelling in with the candles. */
+/* The start countdown: the room goes dark around the number, which swells in each second. */
+.lobby.is-counting .lobby-stage > :not(.lobby-canvas, .lobby-count) {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 3s linear 2s;
+}
+
 .lobby-count__value {
   font-family: "Creepster", "Jersey 10", cursive;
   font-size: 150px;

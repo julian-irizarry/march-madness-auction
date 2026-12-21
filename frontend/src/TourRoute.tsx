@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 
 import type { ClientCommand } from "./api/protocol";
 import type { UseGame } from "./game/useGame";
@@ -46,6 +52,9 @@ function TourRoute() {
 
 function TourStep({ at }: { at: number }) {
   const navigate = useNavigate();
+  const intro = Boolean(
+    (useLocation().state as { intro?: boolean } | null)?.intro,
+  );
   const id = STEPS[at].id;
   const [sample] = useState(SAMPLES[id]);
   const [state, setState] = useState(sample.state);
@@ -75,7 +84,7 @@ function TourStep({ at }: { at: number }) {
           }),
         );
         leave.current = window.setTimeout(
-          () => navigate("/how/auction"),
+          () => navigate("/how/auction", { state: { intro: true } }),
           COUNTDOWN_MS,
         );
       }
@@ -100,7 +109,7 @@ function TourStep({ at }: { at: number }) {
       {id === "lobby" && (
         <LobbyPage game={game} state={state} back={TOUR_HOME} />
       )}
-      {id === "auction" && <GamePage game={game} state={state} />}
+      {id === "auction" && <GamePage game={game} state={state} intro={intro} />}
       {id === "standings" && (
         <StandingsPage
           state={state}

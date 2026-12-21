@@ -21,7 +21,8 @@ function Bid(props: BidProps) {
   const [held, setHeld] = useState(false);
   // Whether the amount is the user's own, kept while it still beats the high bid.
   const typed = useRef(false);
-  const first = useRef(true);
+  // The high bid last seen, so only a real change holds BID (not a re-run of the effect).
+  const seen = useRef(props.currentHighestBid);
   const minimumBid = props.currentHighestBid + 1;
   const auctionDisabled = Boolean(props.disabled);
   const insufficientBalance = !auctionDisabled && props.balance < minimumBid;
@@ -38,10 +39,8 @@ function Bid(props: BidProps) {
       return Math.max(0, high + 1).toString();
     });
     setError("");
-    if (first.current) {
-      first.current = false;
-      return;
-    }
+    if (seen.current === high) return;
+    seen.current = high;
     setHeld(true);
     const t = setTimeout(() => setHeld(false), HOLD_MS);
     return () => clearTimeout(t);

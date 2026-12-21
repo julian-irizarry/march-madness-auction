@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 
 import { AuctionScene, H, W } from "./scene";
 import {
+  CENTER,
   drawGlow,
   drawWall,
   logoCache,
@@ -30,15 +31,24 @@ type Props = {
   regions?: Record<string, WallSlot[]>;
   /** The lit quarter of the bracket. */
   at: Spot;
+  /** Light the championship in the middle instead of `at`. */
+  center?: boolean;
   pick?: Pick;
 };
 
 /** The room behind the auction, where a flashlight walks the bracket chalked on the wall. */
-export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
+export function AuctionCanvas({
+  still,
+  sides,
+  regions,
+  at,
+  center = false,
+  pick,
+}: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const walk = Boolean(sides && regions);
-  const latest = useRef({ still, sides, regions, at, pick });
-  latest.current = { still, sides, regions, at, pick };
+  const latest = useRef({ still, sides, regions, at, center, pick });
+  latest.current = { still, sides, regions, at, center, pick };
   // The chalked wall, dropped whenever the bracket's contents change.
   const wall = useRef<HTMLCanvasElement | null>(null);
   const wallKey = useMemo(
@@ -71,7 +81,9 @@ export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
       }
       return wall.current;
     };
-    const first = stop(latest.current.at.side, latest.current.at.half);
+    const goal = (a: Spot, mid: boolean) =>
+      mid ? CENTER : stop(a.side, a.half);
+    const first = goal(latest.current.at, latest.current.center);
     let f = 0,
       cx = first[0],
       cy = first[1],
@@ -84,6 +96,7 @@ export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
       const {
         still: calm,
         at: a,
+        center: mid,
         pick: p,
         sides: sd,
         regions: rg,
@@ -91,7 +104,7 @@ export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
       let moving = false,
         near = true;
       if (walk) {
-        const [gx, gy] = stop(a.side, a.half);
+        const [gx, gy] = goal(a, mid);
         const ease = (c: number, g: number) =>
           calm || Math.abs(g - c) < 1 ? g : c + (g - c) * 0.22;
         cx = ease(cx, gx);
@@ -101,7 +114,7 @@ export function AuctionCanvas({ still, sides, regions, at, pick }: Props) {
         // The beam swings ahead of the wall, then settles back on it.
         const lead = (d: number) => Math.max(-70, Math.min(70, d * 0.35));
         scene.beam = {
-          x: BEAM.x[a.side] + lead(gx - cx),
+          x: (mid ? W / 2 : BEAM.x[a.side]) + lead(gx - cx),
           y: BEAM.y + lead(gy - cy),
         };
       }
