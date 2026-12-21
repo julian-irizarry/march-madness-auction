@@ -263,6 +263,42 @@ fn the_high_bidder_wins_and_pays() {
 }
 
 #[test]
+fn bids_are_counted_per_player_and_per_lot() {
+    let (mut game, mut log) = auction();
+    let lot = current(&game);
+    for (who, at, amount) in [(1, 2_000, 5), (2, 3_000, 6), (1, 4_000, 7), (2, 5_000, 8)] {
+        log.extend(
+            game.handle(&env(p(who), at, Command::Bid { lot, amount }))
+                .unwrap(),
+        );
+    }
+    finish_lot(&mut game, &mut log);
+    let (_, purchase) = game.owner(lot).unwrap();
+    assert_eq!((purchase.bids, purchase.rival), (4, Some(PlayerId(1))));
+    assert_eq!(game.players[&PlayerId(1)].bids, 2);
+    assert_eq!(game.players[&PlayerId(0)].bids, 0);
+    // The next lot starts its own count, and a lone bidder beat nobody.
+    let next = current(&game);
+    let at = deadline(&game) - 1;
+    log.extend(
+        game.handle(&env(
+            p(0),
+            at,
+            Command::Bid {
+                lot: next,
+                amount: 1,
+            },
+        ))
+        .unwrap(),
+    );
+    finish_lot(&mut game, &mut log);
+    let (_, bought) = game.owner(next).unwrap();
+    assert_eq!((bought.bids, bought.rival), (1, None));
+    // Replaying the log counts the same.
+    assert_eq!(Game::replay(&log).unwrap().players, game.players);
+}
+
+#[test]
 fn bids_wait_while_paused_and_time_is_kept() {
     let (mut game, _) = auction();
     let lot = current(&game);

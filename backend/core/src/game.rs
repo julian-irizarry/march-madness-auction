@@ -14,6 +14,9 @@ pub struct Player {
     pub name: String,
     pub balance: Dollars,
     pub won: Vec<Purchase>,
+    /// Every bid this player has placed.
+    #[serde(default)]
+    pub bids: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -23,6 +26,12 @@ pub struct Purchase {
     pub price: Dollars,
     /// A team only scores for games that start after this.
     pub at: Millis,
+    /// Bids the lot drew.
+    #[serde(default)]
+    pub bids: u32,
+    /// The last player the buyer outbid, if anyone.
+    #[serde(default)]
+    pub rival: Option<PlayerId>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -83,6 +92,12 @@ pub struct Auction {
     pub lot: LotState,
     /// Time left on the clock while the host has paused.
     pub paused: Option<Millis>,
+    /// Bids on the lot on the block so far.
+    #[serde(default)]
+    pub bids: u32,
+    /// The last player outbid on the lot on the block.
+    #[serde(default)]
+    pub rival: Option<PlayerId>,
 }
 
 impl Auction {
@@ -170,6 +185,7 @@ impl Game {
             name: host_name.clone(),
             balance: settings.budget,
             won: vec![],
+            bids: 0,
         };
         Some(Game {
             settings: settings.clone(),

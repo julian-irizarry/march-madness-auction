@@ -15,6 +15,7 @@ export function applyEvent(game: Game, event: Event): Game {
             name: event.name,
             balance: game.settings.budget,
             won: [],
+            bids: 0,
           },
         },
         next_player: Math.max(game.next_player, event.player + 1),
@@ -46,6 +47,8 @@ export function applyEvent(game: Game, event: Event): Game {
               ? { state: "between", deadline: 0 }
               : { state: "starting", deadline: event.opens },
           paused: null,
+          bids: 0,
+          rival: null,
         },
       };
     case "lot_opened":
@@ -55,19 +58,35 @@ export function applyEvent(game: Game, event: Event): Game {
           ...a,
           index: index >= 0 ? index : a.index,
           lot: { state: "open", deadline: event.deadline },
+          bids: 0,
+          rival: null,
         };
       });
-    case "bid_placed":
-      return withAuction(game, (a) => ({
+    case "bid_placed": {
+      const bidder = game.players[event.player];
+      const players = bidder
+        ? {
+            ...game.players,
+            [event.player]: { ...bidder, bids: (bidder.bids ?? 0) + 1 },
+          }
+        : game.players;
+      return withAuction({ ...game, players }, (a) => ({
         ...a,
+        rival:
+          a.lot.state === "bidding" && a.lot.high.player !== event.player
+            ? a.lot.high.player
+            : (a.rival ?? null),
+        bids: (a.bids ?? 0) + 1,
         lot: {
           state: "bidding",
           high: { player: event.player, amount: event.amount },
           deadline: event.deadline,
         },
       }));
+    }
     case "lot_sold": {
       const buyer = game.players[event.player];
+      const block = game.phase.phase === "auction" ? game.phase : null;
       const players = buyer
         ? {
             ...game.players,
@@ -76,7 +95,13 @@ export function applyEvent(game: Game, event: Event): Game {
               balance: buyer.balance - event.price,
               won: [
                 ...buyer.won,
-                { lot: event.lot, price: event.price, at: event.at },
+                {
+                  lot: event.lot,
+                  price: event.price,
+                  at: event.at,
+                  bids: block?.bids ?? 0,
+                  rival: block?.rival ?? null,
+                },
               ],
             },
           }

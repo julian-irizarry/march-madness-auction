@@ -1,5 +1,6 @@
 /* The auction board. Words in Jersey 10, tags in Silkscreen. */
-.bd-board {
+.bd-board,
+.bd-finale {
   --bone: #efe6dc;
   --ash: #8f7f76;
   --chalk: #7e7a5e;
@@ -9,6 +10,9 @@
   --tape: #383838;
   --pane: linear-gradient(rgba(30, 30, 30, 0.55), rgba(16, 16, 16, 0.55));
   --line: rgba(239, 230, 220, 0.12);
+}
+
+.bd-board {
   position: fixed;
   inset: 0;
   z-index: 1;
@@ -552,7 +556,6 @@
   z-index: 1400;
 }
 
-.bd-host__button.is-on,
 .bd-host__button:hover {
   border-color: rgba(239, 230, 220, 0.4);
 }
@@ -564,25 +567,14 @@
 
 .bd-menu {
   position: absolute;
-  bottom: calc(100% + 6px);
+  bottom: calc(100% - 2px);
   left: 0;
-  z-index: 5;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  width: 190px;
-  padding: 0 10px 10px;
-  border: 2px solid var(--line);
-  background: rgba(10, 10, 10, 0.92);
-}
-
-.bd-menu__title {
-  align-self: flex-start;
-  margin: 0 0 4px -10px;
-  padding: 5px 12px 3px 10px;
-  background: #9a2620;
-  font-size: 1.1rem;
-  letter-spacing: 0.1em;
+  width: 210px;
+  padding: 10px;
 }
 
 .bd-menu__item {
@@ -685,4 +677,696 @@ body:has(:is(.practice-banner, .tour-bar)) .bd-rail--players {
   .bd-battery.is-low .bd-battery__icon {
     animation: none;
   }
+}
+
+/* Stats: a card over the wall's lower left, opened from the corner. */
+.bd-stats__bars {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+  margin-right: 2px;
+}
+
+.bd-stats__bars i {
+  width: 3px;
+  background: var(--red);
+}
+
+.bd-stats__bars i:nth-child(1) {
+  height: 6px;
+}
+
+.bd-stats__bars i:nth-child(2) {
+  height: 12px;
+}
+
+.bd-stats__bars i:nth-child(3) {
+  height: 9px;
+}
+
+/* STATS and HOST: the button and its card are one shape, the card unfolding out of the button
+   (down from STATS in the top bar, up from HOST at the bottom). */
+.bd-stats {
+  position: relative;
+  z-index: 1400;
+  margin-left: 10px;
+}
+
+.bd-stats__chip {
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+}
+
+.bd-stats__chip,
+.bd-host__button {
+  position: relative;
+  z-index: 2;
+}
+
+.bd-stats:not(.is-shut) .bd-stats__chip,
+.bd-host:not(.is-shut) .bd-host__button {
+  border-color: rgba(239, 230, 220, 0.22);
+  background: #0b0b0b;
+}
+
+.bd-stats:not(.is-shut) .bd-stats__chip {
+  border-bottom-color: transparent;
+}
+
+.bd-host:not(.is-shut) .bd-host__button {
+  border-top-color: transparent;
+}
+
+/* Open, the button is part of the card: no outline of its own, the label lifts instead. */
+.bd-stats:not(.is-shut) .bd-stats__chip:is(:hover, :focus-visible),
+.bd-host:not(.is-shut) .bd-host__button:is(:hover, :focus-visible) {
+  outline: 0;
+}
+
+.bd-stats:not(.is-shut)
+  .bd-stats__chip:is(:hover, :focus-visible)
+  :is(.bd-tape__tag, .bd-host__caret),
+.bd-host:not(.is-shut)
+  .bd-host__button:is(:hover, :focus-visible)
+  :is(.bd-tape__tag, .bd-host__caret) {
+  color: var(--bone);
+}
+
+.bd-stats__card,
+.bd-menu {
+  border: 2px solid rgba(239, 230, 220, 0.22);
+  background: #0b0b0b;
+}
+
+.bd-stats__card {
+  position: absolute;
+  top: calc(100% - 2px);
+  left: 0;
+  z-index: 1;
+  width: 440px;
+  max-height: calc(100vh - 330px);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding: 12px 14px;
+  animation: bd-unfold-down 0.1s ease-out both;
+}
+
+.bd-stats.is-folding .bd-stats__card {
+  animation: bd-fold-up 0.08s ease-in both;
+}
+
+.bd-menu {
+  animation: bd-unfold-up 0.1s ease-out both;
+}
+
+.bd-host.is-folding .bd-menu {
+  animation: bd-fold-down 0.08s ease-in both;
+}
+
+/* From the button's own width and no height, out to the whole card. */
+@keyframes bd-unfold-down {
+  from {
+    clip-path: inset(0 calc(100% - var(--chip-w)) 100% 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes bd-fold-up {
+  to {
+    clip-path: inset(0 calc(100% - var(--chip-w)) 100% 0);
+  }
+}
+
+@keyframes bd-unfold-up {
+  from {
+    clip-path: inset(100% calc(100% - var(--chip-w)) 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+
+@keyframes bd-fold-down {
+  to {
+    clip-path: inset(100% calc(100% - var(--chip-w)) 0 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-stats__card,
+  .bd-menu {
+    animation: none !important;
+  }
+}
+
+.bd-stats__tabs {
+  margin-bottom: 12px;
+}
+
+.bd-stats__body {
+  min-height: 250px;
+}
+
+.bd-stats__label,
+.bd-stats__table th {
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 9px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+}
+
+.bd-stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 1.1rem;
+}
+
+.bd-stats__table th {
+  padding: 0 6px 5px 0;
+  text-align: left;
+}
+
+.bd-stats__table td {
+  padding: 1px 6px 1px 0;
+  border-top: 1px solid rgba(239, 230, 220, 0.05);
+  white-space: nowrap;
+}
+
+.bd-stats__table tr.is-none td {
+  color: #4f4843;
+}
+
+.bd-stats__table tr.is-live td {
+  color: var(--bone);
+  background: rgba(216, 57, 44, 0.14);
+}
+
+.bd-stats__table tr.is-live td:first-child {
+  box-shadow: inset 2px 0 0 var(--red);
+  padding-left: 4px;
+}
+
+.bd-stats__avg {
+  color: var(--bone);
+}
+
+.bd-stats__range {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bd-stats__track {
+  position: relative;
+  flex: 1;
+  height: 6px;
+  min-width: 130px;
+  background: rgba(239, 230, 220, 0.06);
+}
+
+.bd-stats__band {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #6a625b;
+}
+
+.bd-stats__tick {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: var(--red);
+}
+
+.bd-stats__lohi {
+  width: 64px;
+  color: var(--ash);
+  font-size: 0.95rem;
+  text-align: right;
+}
+
+.bd-stats__market {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bd-stats__spent {
+  display: grid;
+  grid-template-columns: auto auto 1fr;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.bd-stats__spent .bd-stats__label {
+  grid-column: 1 / -1;
+}
+
+.bd-stats__big {
+  font-size: 2.6rem;
+  line-height: 0.9;
+}
+
+.bd-stats__of {
+  color: var(--ash);
+  font-size: 1.2rem;
+}
+
+.bd-stats__meter {
+  grid-column: 1 / -1;
+  height: 8px;
+  background: rgba(239, 230, 220, 0.06);
+}
+
+.bd-stats__meter span {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #6a625b, var(--bone));
+}
+
+.bd-stats__figs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px 14px;
+  margin: 0;
+}
+
+.bd-stats__fig dd {
+  margin: 0;
+}
+
+.bd-stats__value {
+  font-size: 1.7rem;
+  line-height: 1;
+}
+
+.bd-stats__fig.is-hot .bd-stats__value {
+  color: var(--led);
+}
+
+.bd-stats__sub {
+  color: var(--chalk);
+  font-family: "Silkscreen", monospace;
+  font-size: 9px;
+}
+
+.bd-stats__trend {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bd-stats__bars-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 56px;
+  border-bottom: 1px solid var(--line);
+}
+
+.bd-stats__bars-row i {
+  flex: 1;
+  max-width: 10px;
+  background: #5a534d;
+}
+
+.bd-stats__bars-row i.is-last {
+  background: var(--red);
+}
+
+.bd-stats__spend {
+  position: relative;
+  isolation: isolate;
+  display: inline-block;
+  min-width: 90px;
+  padding-left: 4px;
+}
+
+.bd-stats__spend span {
+  position: absolute;
+  left: 0;
+  top: 2px;
+  bottom: 2px;
+  z-index: -1;
+  background: rgba(239, 230, 220, 0.12);
+}
+
+.bd-stats__table--regions td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.bd-stats__top {
+  color: var(--ash);
+}
+
+.bd-stats__records {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.bd-stats__record {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.bd-stats__record-value {
+  overflow: hidden;
+  font-size: 1.15rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The ending's sweep: everything but the battery and OFF AIR leaves, toward its own edge. */
+.bd-board .bd-rail,
+.bd-board__center,
+.bd-board__top-left,
+.bd-regions,
+.bd-board__lot {
+  transition:
+    transform 0.6s cubic-bezier(0.5, 0, 0.75, 0),
+    opacity 0.6s ease-in;
+}
+
+.bd-board.is-finale .bd-rail,
+.bd-board.is-finale .bd-board__center,
+.bd-board.is-finale .bd-board__top-left,
+.bd-board.is-finale .bd-regions,
+.bd-board.is-finale .bd-board__lot {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bd-board.is-finale .bd-rail--players {
+  transform: translateX(-110%);
+}
+
+.bd-board.is-finale .bd-rail:not(.bd-rail--players) {
+  transform: translateX(110%);
+  transition-delay: 0.08s;
+}
+
+.bd-board.is-finale .bd-board__center {
+  transform: translateY(60%);
+  transition-delay: 0.16s;
+}
+
+.bd-board.is-finale .bd-board__top-left,
+.bd-board.is-finale .bd-regions,
+.bd-board.is-finale .bd-board__lot {
+  transform: translateY(-140%);
+  transition-delay: 0.24s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-board .bd-rail,
+  .bd-board__center,
+  .bd-board__top-left,
+  .bd-regions,
+  .bd-board__lot {
+    transition: none;
+  }
+}
+
+/* The ending: a skip during the sweep, then the dark, the text box, GAME OVER and the awards. */
+.bd-finale {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  pointer-events: none;
+  color: var(--bone);
+  font-family: "Jersey 10", monospace;
+  letter-spacing: 0.06em;
+}
+
+.bd-finale:not(.is-sweep) {
+  pointer-events: auto;
+  background: #030202;
+}
+
+.bd-finale__skip {
+  position: absolute;
+  right: 22px;
+  bottom: 18px;
+  padding: 7px 12px;
+  border: 2px solid var(--line);
+  background: rgba(8, 8, 8, 0.7);
+  color: var(--ash);
+  font-family: "Silkscreen", monospace;
+  font-size: 11px;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.bd-finale__skip:hover {
+  color: var(--bone);
+}
+
+.bd-finale__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  image-rendering: pixelated;
+}
+
+/* An old game's text box. */
+.bd-finale__say {
+  position: absolute;
+  left: 50%;
+  bottom: 70px;
+  width: min(760px, calc(100vw - 60px));
+  margin: 0;
+  padding: 20px 28px;
+  transform: translateX(-50%);
+  border: 3px solid var(--bone);
+  box-shadow:
+    0 0 0 3px #030202,
+    0 0 0 5px #5e5650;
+  background: #070505;
+  color: var(--bone);
+  font-family: "Jersey 10", monospace;
+  font-size: 2.4rem;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+.bd-finale__say span {
+  float: right;
+  color: var(--red);
+  animation: bd-blink 0.8s steps(2) infinite;
+}
+
+@keyframes bd-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+.bd-finale__over {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 30px 60px;
+}
+
+.bd-finale__gameover {
+  margin: 0;
+  color: var(--red);
+  font-family: "Jersey 10", monospace;
+  font-size: clamp(5rem, 11vw, 9.5rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 0.9;
+  text-shadow:
+    0 6px 0 #2a0606,
+    0 0 40px rgba(216, 57, 44, 0.55);
+  animation: bd-smash 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+
+@keyframes bd-smash {
+  from {
+    opacity: 0;
+    transform: scale(1.8);
+  }
+}
+
+.bd-finale__title {
+  margin: 6px 0 26px;
+  color: var(--bone);
+  font-family: "Creepster", "Jersey 10", cursive;
+  font-size: 2.6rem;
+  letter-spacing: 0.06em;
+  animation: bd-rise 0.5s 0.9s ease-out both;
+}
+
+@keyframes bd-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+.bd-finale .bd-recap__awards {
+  width: min(1320px, 100%);
+}
+
+.bd-recap__award,
+.bd-recap__seeds,
+.bd-recap__actions {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bd-recap__award.is-in {
+  opacity: 1;
+  animation: bd-stamp 0.3s cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+@keyframes bd-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.25);
+  }
+}
+
+.bd-recap__seeds.is-in,
+.bd-recap__actions.is-in {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.4s;
+}
+
+.bd-recap__seeds {
+  width: min(1320px, 100%);
+}
+
+.bd-recap__actions {
+  width: min(1320px, 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bd-finale__gameover,
+  .bd-finale__title,
+  .bd-recap__award.is-in,
+  .bd-finale__say span {
+    animation: none;
+  }
+}
+
+.bd-recap__label,
+.bd-recap__note {
+  font-family: "Silkscreen", monospace;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+
+.bd-recap__awards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bd-recap__award {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 14px 16px 16px;
+  border: 2px solid var(--tape);
+  background: var(--pane);
+}
+
+.bd-recap__label {
+  color: var(--led);
+  font-size: 13px;
+}
+
+.bd-recap__who {
+  overflow: hidden;
+  font-size: 2.3rem;
+  line-height: 1;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bd-recap__what {
+  color: var(--bone);
+  font-size: 1.3rem;
+  opacity: 0.85;
+}
+
+.bd-recap__note {
+  color: var(--chalk);
+}
+
+.bd-recap__seeds {
+  margin-top: 20px;
+}
+
+.bd-recap__seeds .bd-recap__label {
+  color: var(--ash);
+}
+
+.bd-recap__seeds ol {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  border-top: 1px solid var(--line);
+}
+
+.bd-recap__seeds li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  text-align: center;
+}
+
+.bd-recap__seeds span {
+  color: var(--chalk);
+  font-size: 0.95rem;
+}
+
+.bd-recap__seeds b {
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.bd-recap__actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 22px;
+}
+
+.bd-recap__go {
+  padding: 8px 16px 7px;
+  border: 2px solid var(--red);
+  background: rgba(216, 57, 44, 0.16);
+  color: var(--bone);
+  font-family: "Jersey 10", monospace;
+  font-size: 1.4rem;
+  letter-spacing: 0.08em;
 }

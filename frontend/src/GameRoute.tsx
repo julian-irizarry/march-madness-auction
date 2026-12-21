@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { isGameCode, normalizeCode } from "./api/client";
@@ -29,6 +29,9 @@ function GameScreen({ code }: { code: string }) {
   const seated = state?.you !== null && state?.you !== undefined;
   // Whether this page watched the countdown, so the auction opens with its intro.
   const sawStart = useRef(false);
+  // Whether it watched the auction, so its end plays out before the standings.
+  const sawAuction = useRef(false);
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     if (seated) {
@@ -53,6 +56,8 @@ function GameScreen({ code }: { code: string }) {
   const starting = phase.phase === "auction" && phase.lot.state === "starting";
   const page = starting ? "lobby" : phase.phase;
   if (starting) sawStart.current = true;
+  if (page === "auction") sawAuction.current = true;
+  const ending = page === "drafted" && sawAuction.current && !ended;
 
   const banner = (
     <>
@@ -85,6 +90,17 @@ function GameScreen({ code }: { code: string }) {
         </>
       );
     case "drafted":
+      if (ending)
+        return (
+          <>
+            {banner}
+            <GamePage
+              game={game}
+              state={state}
+              onFinaleDone={() => setEnded(true)}
+            />
+          </>
+        );
       return (
         <>
           {banner}

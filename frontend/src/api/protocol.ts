@@ -37,9 +37,21 @@ export type Purchase = { lot: LotId, price: number,
 /**
  * A team only scores for games that start after this.
  */
-at: number, };
+at: number, 
+/**
+ * Bids the lot drew.
+ */
+bids: number, 
+/**
+ * The last player the buyer outbid, if anyone.
+ */
+rival: PlayerId | null, };
 
-export type Player = { name: string, balance: number, won: Array<Purchase>, };
+export type Player = { name: string, balance: number, won: Array<Purchase>, 
+/**
+ * Every bid this player has placed.
+ */
+bids: number, };
 
 export type Bid = { player: PlayerId, amount: number, };
 
@@ -53,7 +65,15 @@ index: number, lot: LotState,
 /**
  * Time left on the clock while the host has paused.
  */
-paused: number | null, };
+paused: number | null, 
+/**
+ * Bids on the lot on the block so far.
+ */
+bids: number, 
+/**
+ * The last player outbid on the lot on the block.
+ */
+rival: PlayerId | null, };
 
 export type Phase = { "phase": "lobby" } | { "phase": "auction" } & Auction | { "phase": "drafted", at: number, };
 

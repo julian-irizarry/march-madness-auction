@@ -1,3 +1,5 @@
+import { auctionStats } from "./auction/stats";
+import { Finale } from "./auction/Finale";
 import { useEffect, useMemo, useState } from "react";
 
 import AuctionBiddingPanel from "./AuctionBiddingPanel";
@@ -56,10 +58,13 @@ interface GamePageProps {
   state: GameState;
   /** The countdown just ended here: open on the championship first. */
   intro?: boolean;
+  /** The auction just ended here: play the ending, then this. */
+  onFinaleDone?: () => void;
 }
 
 /** The auction: the bracket chalked on a wall behind an on-air overlay. */
-function GamePage({ game, state, intro }: GamePageProps) {
+function GamePage({ game, state, intro, onFinaleDone }: GamePageProps) {
+  const finale = Boolean(onFinaleDone);
   const still = useReducedMotion();
   const g = state.game;
   const { field } = state;
@@ -90,6 +95,7 @@ function GamePage({ game, state, intro }: GamePageProps) {
     [lotOnBlock, field, names],
   );
   const liveKey = team.shortName ? normalizeTeamKey(team) : "";
+  const stats = useMemo(() => auctionStats(g, field, names), [g, field, names]);
   const high = auction?.lot.state === "bidding" ? auction.lot.high : null;
   const highBid = high?.amount ?? 0;
   const bidder = high ? (g.players[high.player]?.name ?? "") : "";
@@ -193,12 +199,28 @@ function GamePage({ game, state, intro }: GamePageProps) {
 
   return (
     <Board
+      stats={stats}
+      liveSeed={lotOnBlock ? team.seed : null}
+      over={
+        onFinaleDone ? (
+          <Finale stats={stats} game={g} still={still} onDone={onFinaleDone} />
+        ) : null
+      }
       intro={intro}
+      finale={finale}
       still={still}
       code={state.code}
       lot={lot}
       lots={lots}
-      status={paused !== null ? "paused" : isAuctionLive ? "live" : "done"}
+      status={
+        finale
+          ? "done"
+          : paused !== null
+            ? "paused"
+            : isAuctionLive
+              ? "live"
+              : "done"
+      }
       onPause={
         isHost && isAuctionLive ? () => void handlePauseToggle() : undefined
       }

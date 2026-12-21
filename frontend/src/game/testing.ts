@@ -22,7 +22,7 @@ export function lobbyGame(): Game {
       scoring: "per_win",
     },
     host: 0,
-    players: { 0: { name: "Priya", balance: 100, won: [] } },
+    players: { 0: { name: "Priya", balance: 100, won: [], bids: 0 } },
     lots: [
       { id: 0, slots: [0] },
       { id: 1, slots: [1] },

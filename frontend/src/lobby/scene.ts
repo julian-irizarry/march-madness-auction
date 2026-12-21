@@ -15,6 +15,13 @@ import {
   type RGB,
   rng,
 } from "../home/pixels";
+import {
+  auctioneerSprite,
+  EYE_Y,
+  EYES,
+  SPRITE_H,
+  SPRITE_W,
+} from "../home/auctioneer";
 import { CX, CY, MAX_PLACES, placeAt, RX, RY } from "./seats";
 
 export const W = 480;
@@ -254,7 +261,6 @@ export class LobbyScene {
   private sprites: Partial<
     Record<"props" | "chalk" | "clip" | "match", HTMLCanvasElement>
   > = {};
-  private auctioneerData?: Uint8ClampedArray;
   private matchHead: [number, number] = [0, 0];
   private was = new Set<number>();
   private smoke = new Map<number, number>();
@@ -750,38 +756,9 @@ export class LobbyScene {
 
   // The auctioneer from home, gripping the edge of the screen and leaning in, barely visible.
   private auctioneer(p: Pen, f: number, still: boolean): void {
-    const SW = 48,
-      SH = 160;
-    if (!this.auctioneerData) {
-      const [, c] = layer(SW, SH),
-        q = pen(c),
-        body = "#0f0a0a",
-        cx = 24,
-        oy = 6;
-      for (let y = 38; y < SH; y++) {
-        const w = Math.min(24, 6 + (y - 38) * 2);
-        q.rect(cx - w, oy + y - 6, w * 2, 1, body);
-      }
-      q.rect(cx - 9, oy + 14, 18, 18, body);
-      q.rect(cx - 8, oy + 13, 16, 1, body);
-      q.rect(cx - 8, oy + 32, 16, 1, body);
-      q.rect(cx - 4, oy + 33, 8, 4, body);
-      q.rect(cx - 16, oy + 11, 32, 2, body);
-      q.rect(cx - 9, oy - 4, 18, 15, body);
-      q.rect(cx - 9, oy + 8, 18, 2, "#1a0707");
-      // A faint rim where the candlelight catches him.
-      const d = c.getImageData(0, 0, SW, SH).data;
-      const solid = (x: number, y: number) =>
-        x >= 0 && y >= 0 && x < SW && y < SH && d[(y * SW + x) * 4 + 3] > 0;
-      for (let y = 0; y < SH; y++)
-        for (let x = 0; x < SW; x++)
-          if (solid(x, y) && (!solid(x + 1, y) || !solid(x, y - 1)))
-            q.px(x, y, "#1e1415");
-      for (let i = -6; i <= 6; i += 2)
-        q.px(cx + i, oy + 27 + (Math.abs(i) > 4 ? -1 : 0), "#22181a");
-      this.auctioneerData = c.getImageData(0, 0, SW, SH).data;
-    }
-    const a = this.auctioneerData;
+    const SW = SPRITE_W,
+      SH = SPRITE_H,
+      a = auctioneerSprite();
     // Turned about his neck, just off the left edge, so the head tips in.
     const th = 0.52,
       cs = Math.cos(th),
@@ -804,14 +781,9 @@ export class LobbyScene {
     // Dim eyes that catch the flames now and then, and a blink.
     if (still || f % 71 >= 2) {
       const glow = !still && f % 140 < 10;
-      for (const [lx, bright] of [
-        [18, false],
-        [19, false],
-        [27, false],
-        [28, true],
-      ] as const) {
+      for (const [lx, bright] of EYES) {
         const dx = lx - LX,
-          dy = 26 - LY;
+          dy = EYE_Y - LY;
         const col = bright
           ? glow
             ? "#d8392c"
