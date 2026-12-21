@@ -277,15 +277,3 @@ export function useGame(code: string): UseGame {
 
   return { connection, state, matches, send, now, reconnect };
 }
-
-/** Re-renders every `ms` while `active`, for countdowns. */
-export function useTicker(active: boolean, ms = 250): void {
-  const [, setTick] = useState(0);
-  useEffect(() => {
-    if (!active) {
-      return;
-    }
-    const id = setInterval(() => setTick((t) => t + 1), ms);
-    return () => clearInterval(id);
-  }, [active, ms]);
-}

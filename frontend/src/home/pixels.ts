@@ -11,12 +11,39 @@ export const hex = (h: string): RGB => [
 export const clamp = (v: number, a: number, b: number) =>
   Math.max(a, Math.min(b, v));
 
+// Each Bayer cell as the fraction a value must pass to round up; and as a brightness nudge.
+const STEP = BAYER.map((b) => (b + 0.5) / 16);
+const NUDGE = BAYER.map((b) => (b / 16 - 0.47) * 26);
+
 export function pick<T>(pal: T[], v: number, x: number, y: number): T {
   const n = pal.length - 1;
-  const f = clamp(v, 0, 1) * n;
-  let i = Math.floor(f);
-  if ((f - i) * 16 > BAYER[(y & 3) * 4 + (x & 3)] + 0.5) i++;
-  return pal[Math.min(n, i)];
+  const f = (v < 0 ? 0 : v > 1 ? 1 : v) * n;
+  let i = f | 0;
+  if (f - i > STEP[((y & 3) << 2) | (x & 3)]) i++;
+  return pal[i > n ? n : i];
+}
+
+/** Lights' falloff over a scene, worked out once per position; frames only scale it by the flicker. */
+export class Falloff {
+  private cache = new Map<string, Float32Array>();
+  constructor(
+    private w: number,
+    private h: number,
+    private shape: (dx: number, dy: number, y: number) => number,
+  ) {}
+  at(x: number, y: number): Float32Array {
+    const key = `${x},${y}`;
+    let m = this.cache.get(key);
+    if (!m) {
+      if (this.cache.size > 64) this.cache.clear();
+      m = new Float32Array(this.w * this.h);
+      for (let py = 0; py < this.h; py++)
+        for (let px = 0; px < this.w; px++)
+          m[py * this.w + px] = this.shape(px - x, py - y, py);
+      this.cache.set(key, m);
+    }
+    return m;
+  }
 }
 
 // The gym floor and its line paint, shared by the home room and the lobby.
@@ -88,6 +115,40 @@ export function lut(): Uint8Array {
         LUT[(r << 10) | (g << 5) | b] = best;
       }
   return LUT;
+}
+
+let FLAT: Uint8Array | null = null;
+/** Snap a scene to the palette through the dither, darkened toward the edges by `vig`. */
+export function quantize(
+  c: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  vig: Float32Array,
+): void {
+  const L = lut(),
+    Q = (FLAT ??= Uint8Array.from(QPAL.flat())),
+    img = c.getImageData(0, 0, w, h),
+    d = img.data;
+  for (let y = 0; y < h; y++) {
+    const row = (y & 3) << 2;
+    for (let x = 0; x < w; x++) {
+      const i = y * w + x,
+        o = i * 4,
+        off = NUDGE[row | (x & 3)],
+        v = vig[i];
+      let r = d[o] * v + off,
+        g = d[o + 1] * v + off,
+        b = d[o + 2] * v + off;
+      r = r < 0 ? 0 : r > 255 ? 255 : r;
+      g = g < 0 ? 0 : g > 255 ? 255 : g;
+      b = b < 0 ? 0 : b > 255 ? 255 : b;
+      const q = L[((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)] * 3;
+      d[o] = Q[q];
+      d[o + 1] = Q[q + 1];
+      d[o + 2] = Q[q + 2];
+    }
+  }
+  c.putImageData(img, 0, 0);
 }
 
 export function rng(seed: number): () => number {

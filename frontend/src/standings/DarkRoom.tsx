@@ -55,7 +55,6 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
   const [hot, setHot] = useState<Hot>(null);
   const [open, setOpen] = useState<Open>(null);
   const [lensOn, setLensOn] = useState(false);
-  const [tick, setTick] = useState(0);
   const sel = useRef<Sel>(null);
   const lastRow = useRef<Sel>(null);
 
@@ -141,11 +140,6 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
     if (still) scene.current?.draw(frame.current, view.current);
     paintLens();
   }, [still, model, hi, hot, paintLens]);
-
-  useEffect(() => {
-    const t = window.setInterval(() => setTick((n) => n + 1), 3000);
-    return () => window.clearInterval(t);
-  }, []);
 
   const placeLens = useCallback(() => {
     const b = lensBox.current;
@@ -281,8 +275,8 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
       n > 8 ? 9 : 13,
     );
   }, [model, hi, n]);
-  const ticker = tickerLines(model, byId);
-  const tickText = ticker.length ? ticker[tick % ticker.length] : "";
+  const ticker = useMemo(() => tickerLines(model, byId), [model, byId]);
+  const youName = model.you !== null ? byId.get(model.you)?.name : undefined;
   const liveCount = model.live.length;
 
   const close = () => setOpen(null);
@@ -382,19 +376,7 @@ export function DarkRoom({ model, code, back, onLights }: Props) {
             </span>
           );
         })}
-        <p
-          aria-hidden="true"
-          className="st-ticker"
-          style={{
-            color:
-              model.you !== null &&
-              tickText.includes(byId.get(model.you)?.name.toUpperCase() ?? "\0")
-                ? "#ff5a4e"
-                : "#b0574c",
-          }}
-        >
-          {tickText}
-        </p>
+        <Ticker lines={ticker} you={youName} />
 
         {model.order.map((id, slot) => {
           const p = byId.get(id)!;
@@ -945,5 +927,26 @@ function Ledger({
         })}
       </section>
     </div>
+  );
+}
+
+/** The ticker under the candles, a new line every 3 s: it re-renders alone, not the room. */
+function Ticker({ lines, you }: { lines: string[]; you?: string }) {
+  const [tick, setTick] = useState(0);
+  useEffect(() => {
+    const t = window.setInterval(() => setTick((n) => n + 1), 3000);
+    return () => window.clearInterval(t);
+  }, []);
+  const text = lines.length ? lines[tick % lines.length] : "";
+  return (
+    <p
+      aria-hidden="true"
+      className="st-ticker"
+      style={{
+        color: you && text.includes(you.toUpperCase()) ? "#ff5a4e" : "#b0574c",
+      }}
+    >
+      {text}
+    </p>
   );
 }

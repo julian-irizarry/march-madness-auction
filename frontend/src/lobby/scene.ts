@@ -2,16 +2,16 @@
 import {
   BAYER,
   clamp,
+  Falloff,
   FLOOR,
   glint,
   hex,
-  inside,
-  lut,
-  PAINT,
-  pen,
-  type Pen,
   pick,
-  QPAL,
+  inside,
+  pen,
+  PAINT,
+  type Pen,
+  quantize,
   type RGB,
   rng,
 } from "../home/pixels";
@@ -57,6 +57,8 @@ const FLAME = ["#fff6d0", "#ffd25a", "#ff8a1e", "#d8392c"];
 // Frames: the match burns over 40, smoke rises over 40.
 const STRIKE = 40;
 // The countdown: the flames leap this much brighter, then COUNT_FROM numbers take them to black.
+const FLOOR_RGB = FLOOR.map(hex),
+  PAINT_RGB = PAINT.map(hex);
 const FLARE_LIGHT = 1.9;
 export const COUNT_FROM = 3;
 const SMOKE = 40;
@@ -258,6 +260,8 @@ export class LobbyScene {
   private smoke = new Map<number, number>();
   private strikeLeft = 0;
   private light = 1;
+  private falloff?: Falloff;
+  private floorImg?: ImageData;
   private surge = 0;
   private places = MAX_PLACES;
 
@@ -334,6 +338,11 @@ export class LobbyScene {
 
   private floor(f: number, v: LobbyView): void {
     const { mat, paint } = this.floorMap();
+    this.falloff ??= new Falloff(
+      W,
+      H,
+      (dx, dy) => 1 / (1 + (dx / 54) ** 2 + (dy / 25) ** 2),
+    );
     const boost = this.light;
     const lights = v.lit.map((l) => {
       const s = placeAt(l.place, v.places),
@@ -345,20 +354,23 @@ export class LobbyScene {
     });
     // A full circle shouldn't blind: the light is shared out.
     const share = 1 / Math.sqrt(Math.max(1, lights.length / 4));
-    const img = this.c.createImageData(W, H),
+    const fields = lights.map((L) => this.falloff!.at(L.x, L.y)),
+      ks = lights.map((L) => L.k * share * 0.5),
+      n = fields.length;
+    this.floorImg ??= this.c.createImageData(W, H);
+    const img = this.floorImg,
       d = img.data;
-    const FA = FLOOR.map(hex),
-      PA = PAINT.map(hex);
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
-        let b = 0.025;
-        for (const L of lights) {
-          const dx = (x - L.x) / 54,
-            dy = (y - L.y) / 25;
-          b += (L.k * share * 0.5) / (1 + dx * dx + dy * dy);
-        }
         const i = y * W + x;
-        const col = pick(paint[i] ? PA : FA, Math.min(1, b * mat[i]), x, y),
+        let b = 0.025;
+        for (let j = 0; j < n; j++) b += ks[j] * fields[j][i];
+        const col = pick(
+            paint[i] ? PAINT_RGB : FLOOR_RGB,
+            Math.min(1, b * mat[i]),
+            x,
+            y,
+          ),
           o = i * 4;
         d[o] = col[0];
         d[o + 1] = col[1];
@@ -1003,9 +1015,6 @@ export class LobbyScene {
 
   // Map every pixel to the palette through a Bayer dither, darkening toward the edges.
   private quantize(): void {
-    const L = lut(),
-      img = this.c.getImageData(0, 0, W, H),
-      d = img.data;
     if (!this.vig) {
       this.vig = new Float32Array(W * H);
       for (let y = 0; y < H; y++)
@@ -1015,23 +1024,6 @@ export class LobbyScene {
             e < 0.45 ? 1 : Math.max(0.05, 1 - (e - 0.45) * 1.9);
         }
     }
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4,
-          o = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 26,
-          v = this.vig[y * W + x];
-        const q =
-          QPAL[
-            L[
-              ((clamp(d[i] * v + o, 0, 255) >> 3) << 10) |
-                ((clamp(d[i + 1] * v + o, 0, 255) >> 3) << 5) |
-                (clamp(d[i + 2] * v + o, 0, 255) >> 3)
-            ]
-          ];
-        d[i] = q[0];
-        d[i + 1] = q[1];
-        d[i + 2] = q[2];
-      }
-    this.c.putImageData(img, 0, 0);
+    quantize(this.c, W, H, this.vig);
   }
 }

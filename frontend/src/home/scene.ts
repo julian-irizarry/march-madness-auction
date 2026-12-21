@@ -5,13 +5,12 @@ import {
   FLOOR,
   glint,
   hex,
+  pick,
   inside,
-  lut,
+  pen,
   PAINT,
   type Pen,
-  pen,
-  pick,
-  QPAL,
+  quantize,
   type RGB,
   rng,
 } from "./pixels";
@@ -785,9 +784,6 @@ export class Scene {
 
   // Map every pixel to the palette through a Bayer dither, darkening toward the edges.
   private quantize(): void {
-    const L = lut(),
-      img = this.c.getImageData(0, 0, W, H),
-      d = img.data;
     if (!this.vig) {
       this.vig = new Float32Array(W * H);
       for (let y = 0; y < H; y++)
@@ -797,20 +793,7 @@ export class Scene {
             e < 0.42 ? 1 : Math.max(0.05, 1 - (e - 0.42) * 1.9);
         }
     }
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        const i = (y * W + x) * 4,
-          o = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 26,
-          v = this.vig[y * W + x];
-        const r = clamp(d[i] * v + o, 0, 255) >> 3,
-          g = clamp(d[i + 1] * v + o, 0, 255) >> 3,
-          b = clamp(d[i + 2] * v + o, 0, 255) >> 3;
-        const q = QPAL[L[(r << 10) | (g << 5) | b]];
-        d[i] = q[0];
-        d[i + 1] = q[1];
-        d[i + 2] = q[2];
-      }
-    this.c.putImageData(img, 0, 0);
+    quantize(this.c, W, H, this.vig);
   }
 
   // Drawn after the dither so they keep their colors: chalk bracket, crate paint, the ball.

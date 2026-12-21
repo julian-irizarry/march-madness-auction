@@ -1,17 +1,16 @@
 // The standings room: the bracket chalked on a brick wall, a doorway, candles, a monitor and a ledger.
 import {
-  BAYER,
   clamp,
+  Falloff,
   FLOOR,
   glint,
   hex,
   inside,
-  lut,
   PAINT,
   pen,
   type Pen,
   pick,
-  QPAL,
+  quantize,
   type RGB,
   rng,
 } from "../home/pixels";
@@ -57,6 +56,8 @@ const FLOOR_B = [
   "#271310",
   "#361a15",
 ];
+// The room's palettes by surface kind, as RGB.
+const ROOM_PAL = [BRICK, BRICK, FLOOR_B, FLOOR, PAINT].map((r) => r.map(hex));
 const rgb = (c: RGB) => `rgb(${c[0]},${c[1]},${c[2]})`;
 export const BASE = 262;
 
@@ -260,6 +261,8 @@ export function doorNote(): [number, number, string][] {
 }
 
 export class StandingsScene {
+  private falloff?: Falloff;
+  private roomImg?: ImageData;
   private ctx: CanvasRenderingContext2D;
   private model: StandingsModel | null = null;
   private wall: Wall | null = null;
@@ -779,9 +782,17 @@ export class StandingsScene {
       });
     });
     lights.push({ x: 80, y: 232, k: 0.32 });
-    const img = c.createImageData(W, H),
+    this.falloff ??= new Falloff(W, H, (dx, dy, py) => {
+      const a = dx / (py < 182 ? 110 : 60),
+        b = dy / (py < 182 ? 90 : 26);
+      return 0.5 / (1 + a * a + b * b);
+    });
+    const fields = lights.map((L) => this.falloff!.at(L.x, L.y)),
+      ks = lights.map((L) => L.k),
+      nl = fields.length;
+    this.roomImg ??= c.createImageData(W, H);
+    const img = this.roomImg,
       d = img.data;
-    const PAL = [BRICK, BRICK, FLOOR_B, FLOOR, PAINT].map((r) => r.map(hex));
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const i = y * W + x,
@@ -795,13 +806,9 @@ export class StandingsScene {
           continue;
         }
         let v = y < 182 ? 0.16 + 0.1 * (y / 182) : 0.03;
-        for (const L of lights) {
-          const dx = (x - L.x) / (y < 182 ? 110 : 60),
-            dy = (y - L.y) / (y < 182 ? 90 : 26);
-          v += (L.k * 0.5) / (1 + dx * dx + dy * dy);
-        }
+        for (let j = 0; j < nl; j++) v += ks[j] * fields[j][i];
         v *= mat[i];
-        const col = pick(PAL[kd], Math.min(1, v), x, y);
+        const col = pick(ROOM_PAL[kd], Math.min(1, v), x, y);
         d[o] = col[0];
         d[o + 1] = col[1];
         d[o + 2] = col[2];
@@ -877,9 +884,6 @@ export class StandingsScene {
   }
 
   private quantize(c: CanvasRenderingContext2D) {
-    const L = lut(),
-      img = c.getImageData(0, 0, W, H),
-      d = img.data;
     if (!this.vig) {
       this.vig = new Float32Array(W * H);
       for (let y = 0; y < H; y++)
@@ -889,21 +893,7 @@ export class StandingsScene {
             e < 0.6 ? 1 : Math.max(0.1, 1 - (e - 0.6) * 1.8);
         }
     }
-    for (let i = 0, n = W * H; i < n; i++) {
-      const x = i % W,
-        y = (i / W) | 0,
-        o = i * 4;
-      const off = (BAYER[(y & 3) * 4 + (x & 3)] / 16 - 0.47) * 26,
-        v = this.vig[i];
-      const r = clamp(d[o] * v + off, 0, 255) >> 3,
-        g = clamp(d[o + 1] * v + off, 0, 255) >> 3,
-        b = clamp(d[o + 2] * v + off, 0, 255) >> 3;
-      const q = QPAL[L[(r << 10) | (g << 5) | b]];
-      d[o] = q[0];
-      d[o + 1] = q[1];
-      d[o + 2] = q[2];
-    }
-    c.putImageData(img, 0, 0);
+    quantize(c, W, H, this.vig);
   }
 }
 
