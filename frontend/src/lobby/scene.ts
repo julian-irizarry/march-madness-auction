@@ -32,6 +32,8 @@ export type LobbyView = {
   hot: "clip" | "match" | null;
   /** A place whose flame gutters, as if about to be snuffed. */
   gutter: number | null;
+  /** When the start countdown ends, on `performance.now()`; the candles beat as one each second. */
+  countdownEnd: number | null;
 };
 
 type Shape = {
@@ -62,6 +64,15 @@ const depth = (y: number) => 0.78 + 0.5 * (y / 300);
 const lit = (x: number, y: number) =>
   clamp(1 - Math.hypot((x - 240) / 300, (y - 172) / 190), 0, 1);
 const rgb = (c: RGB) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+// 1 on each second of the countdown, fading before the next; steady with reduced motion.
+function beatOf(v: LobbyView): number {
+  if (v.countdownEnd === null) return 0;
+  if (v.still) return 0.6;
+  const ms = v.countdownEnd - performance.now();
+  if (ms <= 0) return 1;
+  return Math.exp(-((1000 - (ms % 1000)) / 1000) * 3.5);
+}
 
 function layer(w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const k = document.createElement("canvas");
@@ -215,6 +226,7 @@ export class LobbyScene {
   private smoke = new Map<number, number>();
   private strikeLeft = 0;
   private flare = 0;
+  private beat = 0;
   private places = MAX_PLACES;
 
   constructor(c: CanvasRenderingContext2D) {
@@ -243,6 +255,7 @@ export class LobbyScene {
     for (const place of this.was) if (!now.has(place)) this.smoke.set(place, f);
     for (const place of now) this.smoke.delete(place);
     this.was = now;
+    this.beat = beatOf(v);
 
     this.floor(f, v);
     this.quantize();
@@ -267,7 +280,7 @@ export class LobbyScene {
       if (on)
         flames.push({
           ...tip,
-          ph: this.shapes[s.i % MAX_PLACES].ph,
+          ph: v.countdownEnd === null ? this.shapes[s.i % MAX_PLACES].ph : 0,
           host,
           gutter: v.gutter === s.i,
         });
@@ -289,10 +302,10 @@ export class LobbyScene {
 
   private floor(f: number, v: LobbyView): void {
     const { mat, paint } = this.floorMap();
-    const boost = 1 + this.flare / 14;
+    const boost = 1 + this.flare / 14 + this.beat * 1.4;
     const lights = v.lit.map((l) => {
       const s = placeAt(l.place, v.places),
-        ph = this.shapes[l.place % MAX_PLACES].ph;
+        ph = v.countdownEnd === null ? this.shapes[l.place % MAX_PLACES].ph : 0;
       const fl = v.still
         ? 1
         : 1 + 0.14 * Math.sin(f * 0.9 + ph) + 0.08 * Math.sin(f * 2.3 + ph * 3);
@@ -880,6 +893,7 @@ export class LobbyScene {
     const tall =
       6 +
       (this.flare > 0 ? 3 : 0) +
+      Math.round(this.beat * 4) +
       (still ? 0 : (f + Math.floor(fl.ph * 10)) % 5 === 0 ? 1 : 0);
     const h = Math.round((fl.gutter ? 3 + (f & 1) : tall) * fl.s);
     const x = fl.x,

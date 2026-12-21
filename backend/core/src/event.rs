@@ -32,6 +32,10 @@ pub enum Event {
     },
     AuctionStarted {
         order: Vec<LotId>,
+        /// When the countdown ends and the first lot opens. Games started before the
+        /// countdown existed have none: their first lot opened at once.
+        #[serde(default)]
+        opens: Option<Millis>,
     },
     LotOpened {
         lot: LotId,

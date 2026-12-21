@@ -62,6 +62,9 @@ pub struct Settings {
 /// Seats around the lobby's circle; a game never holds more.
 pub const MAX_PLAYERS: u8 = 16;
 
+/// The countdown between the host starting the auction and the first lot opening.
+pub const START_COUNTDOWN_MS: Millis = 5_000;
+
 impl Default for Settings {
     fn default() -> Self {
         Settings {

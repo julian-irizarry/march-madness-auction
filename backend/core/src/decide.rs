@@ -3,7 +3,7 @@
 use crate::command::{Actor, Command, Envelope, Reject, clean_name};
 use crate::event::Event;
 use crate::game::{Auction, Game, LotState, Phase};
-use crate::model::{LotId, Millis, PlayerId};
+use crate::model::{LotId, Millis, PlayerId, START_COUNTDOWN_MS};
 
 impl Game {
     /// Checks a command against the current state and says what happens. Changes nothing.
@@ -73,15 +73,14 @@ impl Game {
                     return Err(Reject::TooFewPlayers);
                 }
                 let mut order: Vec<LotId> = self.lots.iter().map(|l| l.id).collect();
+                if order.is_empty() {
+                    return Err(Reject::NoField);
+                }
                 shuffle(&mut order, *seed);
-                let first = *order.first().ok_or(Reject::NoField)?;
-                Ok(vec![
-                    Event::AuctionStarted { order },
-                    Event::LotOpened {
-                        lot: first,
-                        deadline: at + self.settings.open_clock_ms,
-                    },
-                ])
+                Ok(vec![Event::AuctionStarted {
+                    order,
+                    opens: Some(at + START_COUNTDOWN_MS),
+                }])
             }
             Command::Bid { lot, amount } => {
                 let player = self.player(env.actor)?;
@@ -89,7 +88,9 @@ impl Game {
                 if a.paused.is_some() {
                     return Err(Reject::Paused);
                 }
-                if matches!(a.lot, LotState::Between { .. }) || at >= a.lot.deadline() {
+                if matches!(a.lot, LotState::Starting { .. } | LotState::Between { .. })
+                    || at >= a.lot.deadline()
+                {
                     return Err(Reject::LotClosed);
                 }
                 if *lot != a.current() {
@@ -168,6 +169,10 @@ impl Game {
         let lot = a.current();
         let next = at + self.settings.between_lots_ms;
         match a.lot {
+            LotState::Starting { .. } => vec![Event::LotOpened {
+                lot,
+                deadline: at + self.settings.open_clock_ms,
+            }],
             LotState::Open { .. } => vec![Event::LotUnsold { lot, next }],
             LotState::Bidding { high, .. } => {
                 vec![Event::LotSold {

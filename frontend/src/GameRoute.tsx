@@ -46,6 +46,11 @@ function GameScreen({ code }: { code: string }) {
     return <Message text="Connecting..." plain />;
   }
 
+  const phase = state.game.phase;
+  // The countdown before the first lot plays in the lobby.
+  const starting = phase.phase === "auction" && phase.lot.state === "starting";
+  const page = starting ? "lobby" : phase.phase;
+
   const banner = (
     <>
       {connection === "reconnecting" && (
@@ -53,7 +58,7 @@ function GameScreen({ code }: { code: string }) {
           Reconnecting...
         </div>
       )}
-      {state.game.practice && state.game.phase.phase !== "lobby" && (
+      {state.game.practice && page !== "lobby" && (
         <div className="practice-banner" role="note">
           Practice · {state.year} bracket · doesn't count
         </div>
@@ -61,7 +66,7 @@ function GameScreen({ code }: { code: string }) {
     </>
   );
 
-  switch (state.game.phase.phase) {
+  switch (page) {
     case "lobby":
       return (
         <>

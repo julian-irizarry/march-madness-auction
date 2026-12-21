@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 const BID_CLOCK: i64 = 8_000;
 const OPEN_CLOCK: i64 = 15_000;
 const BETWEEN: i64 = 3_000;
+const COUNTDOWN: i64 = mma_core::START_COUNTDOWN_MS;
 
 /// Host and one guest in a lobby, both connected.
 async fn lobby(server: &Server) -> (Seat, Seat, Client, Client) {
@@ -21,16 +22,19 @@ async fn lobby(server: &Server) -> (Seat, Seat, Client, Client) {
     (host, guest, h, g)
 }
 
-/// Starts the auction and returns the lot on the block.
-async fn start(h: &mut Client, g: &mut Client) -> u64 {
+/// Starts the auction, runs out the countdown and returns the lot on the block.
+async fn start(clock: &Clock, h: &mut Client, g: &mut Client) -> u64 {
     h.send(json!({ "req": 1, "cmd": "start" })).await;
-    h.event("auction_started").await;
-    let opened = h.event("lot_opened").await;
+    let started = h.event("auction_started").await;
+    assert_eq!(started["opens"], clock.now() + COUNTDOWN);
     let ack = h.recv().await;
     assert_eq!(
         ack,
-        json!({ "type": "ack", "req": 1, "seq": opened["seq"] })
+        json!({ "type": "ack", "req": 1, "seq": started["seq"] })
     );
+    g.event("auction_started").await;
+    clock.advance(COUNTDOWN);
+    let opened = h.event("lot_opened").await;
     g.event("lot_opened").await;
     opened["lot"].as_u64().unwrap()
 }
@@ -56,7 +60,7 @@ async fn players_bid_and_everyone_sees_the_same_auction() {
     assert_eq!(snap["you"], 1);
     assert_eq!(snap["seq"], joined["seq"]);
 
-    let lot = start(&mut h, &mut g).await;
+    let lot = start(&clock, &mut h, &mut g).await;
 
     // Dev bids; the event reaches Dev before the ack, and reaches Priya too.
     g.send(json!({ "req": 2, "cmd": "bid", "lot": lot, "amount": 5 }))
@@ -65,7 +69,7 @@ async fn players_bid_and_everyone_sees_the_same_auction() {
     assert_eq!(bid["event"], "bid_placed");
     assert_eq!(bid["player"], 1);
     // A first bid doesn't cut the open clock short.
-    assert_eq!(bid["deadline"], before_tipoff() + OPEN_CLOCK);
+    assert_eq!(bid["deadline"], before_tipoff() + COUNTDOWN + OPEN_CLOCK);
     assert_eq!(g.recv().await["type"], "ack");
     assert_eq!(h.event("bid_placed").await["seq"], bid["seq"]);
 
@@ -141,7 +145,7 @@ async fn the_session_decides_who_may_do_what() {
     g.send_raw("not json").await;
     assert_eq!(g.recv().await["error"], "bad_message");
 
-    let lot = start(&mut h, &mut g).await;
+    let lot = start(&clock, &mut h, &mut g).await;
     g.send(json!({ "req": 4, "cmd": "bid", "lot": lot + 1, "amount": 1 }))
         .await;
     assert_eq!(g.reply(4).await["reason"], "wrong_lot");
@@ -358,7 +362,7 @@ async fn practice_games_use_last_season_whenever_they_start() {
     let guest = server.join(&host.code, "Dev").await;
     let (mut h, _) = server.connect(&host.code, Some(&host.cookie)).await;
     let (mut g, _) = server.connect(&host.code, Some(&guest.cookie)).await;
-    start(&mut h, &mut g).await;
+    start(&clock, &mut h, &mut g).await;
     server.stop().await;
 }
 
@@ -368,7 +372,7 @@ async fn a_restart_picks_the_auction_up_where_it_was() {
     let clock = Clock::manual(before_tipoff());
     let server = Server::start(db.path(), &clock).await;
     let (host, guest, mut h, mut g) = lobby(&server).await;
-    let lot = start(&mut h, &mut g).await;
+    let lot = start(&clock, &mut h, &mut g).await;
     g.send(json!({ "req": 2, "cmd": "bid", "lot": lot, "amount": 7 }))
         .await;
     g.reply(2).await;
@@ -401,7 +405,7 @@ async fn a_finished_auction_follows_the_tournament() {
     let clock = Clock::manual(before_tipoff());
     let server = Server::start(db.path(), &clock).await;
     let (host, guest, mut h, mut g) = lobby(&server).await;
-    let mut lot = start(&mut h, &mut g).await;
+    let mut lot = start(&clock, &mut h, &mut g).await;
     drop(h);
 
     // Dev buys every lot for $1.
@@ -458,7 +462,7 @@ async fn an_unbid_lot_goes_unsold_on_its_own() {
     let clock = Clock::manual(before_tipoff());
     let server = Server::start(db.path(), &clock).await;
     let (_, _, mut h, mut g) = lobby(&server).await;
-    let lot = start(&mut h, &mut g).await;
+    let lot = start(&clock, &mut h, &mut g).await;
     clock.advance(OPEN_CLOCK);
     assert_eq!(g.event("lot_unsold").await["lot"], lot);
     server.stop().await;
@@ -494,11 +498,11 @@ async fn a_game_at_its_event_cap_refuses_players_but_the_clock_runs() {
     let db = TempDb::new();
     let clock = Clock::manual(before_tipoff());
     let mut limits = Limits::default();
-    // Created, joined, then the start's two events.
+    // Created, joined and started; the clock opens the first lot past the cap.
     limits.games.events = 4;
     let server = Server::start_with(db.path(), &clock, limits).await;
     let (_, _, mut h, mut g) = lobby(&server).await;
-    let lot = start(&mut h, &mut g).await;
+    let lot = start(&clock, &mut h, &mut g).await;
     g.send(json!({ "req": 2, "cmd": "bid", "lot": lot, "amount": 1 }))
         .await;
     assert_eq!(g.reply(2).await["error"], "unavailable");

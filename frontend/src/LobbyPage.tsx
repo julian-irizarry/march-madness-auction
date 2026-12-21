@@ -129,6 +129,31 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
   const isHost = you !== null && you === host;
   const hostName = players[host]?.name ?? "the host";
 
+  // The host has started: the circle counts down to the first lot, on this page's own clock.
+  const phase = state.game.phase;
+  const opensAt =
+    phase.phase === "auction" && phase.lot.state === "starting"
+      ? phase.lot.deadline
+      : null;
+  const clock = useRef(game.now);
+  clock.current = game.now;
+  const [countdownEnd, setCountdownEnd] = useState<number | null>(null);
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    setCountdownEnd(
+      opensAt === null ? null : performance.now() + (opensAt - clock.current()),
+    );
+  }, [opensAt]);
+  useEffect(() => {
+    if (countdownEnd === null) return;
+    const step = () =>
+      setLeft(Math.ceil((countdownEnd - performance.now()) / 1000));
+    step();
+    const t = window.setInterval(step, 100);
+    return () => window.clearInterval(t);
+  }, [countdownEnd]);
+  const counting = countdownEnd !== null;
+
   const [snuffing, setSnuffing] = useState<number[]>([]);
   const [strikes, setStrikes] = useState(0);
   const [striking, setStriking] = useState(false);
@@ -159,7 +184,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
   }, [rulesOpen]);
 
   const canSnuff = (id: number) =>
-    isHost ? id !== host : you !== null && id === you;
+    !counting && (isHost ? id !== host : you !== null && id === you);
   const present = ids.filter((id) => !snuffing.includes(id) && seats.has(id));
   const lit = present.map((id) => ({
     place: seats.get(id)!,
@@ -241,18 +266,22 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
     settings.scoring === "per_win" ? "PER WIN" : "DOUBLING"
   }`;
   const status = `${present.length} OF ${places} CANDLES LIT. ${
-    isHost
-      ? "TIP OFF WHEN EVERYONE IS HERE."
-      : you === null
-        ? "TAKE A SEAT TO PLAY."
-        : `WAITING FOR ${hostName.toUpperCase()} TO TIP OFF.`
+    counting
+      ? "THE AUCTION BEGINS."
+      : isHost
+        ? "TIP OFF WHEN EVERYONE IS HERE."
+        : you === null
+          ? "TAKE A SEAT TO PLAY."
+          : `WAITING FOR ${hostName.toUpperCase()} TO TIP OFF.`
   }`;
   const tooFew = present.length < 2;
-  const hint = !isHost
-    ? `ONLY ${hostName.toUpperCase()} CAN STRIKE THE MATCH`
-    : tooFew
-      ? "A CIRCLE NEEDS TWO"
-      : "STRIKE THE MATCH";
+  const hint = counting
+    ? "THE MATCH IS STRUCK"
+    : !isHost
+      ? `ONLY ${hostName.toUpperCase()} CAN STRIKE THE MATCH`
+      : tooFew
+        ? "A CIRCLE NEEDS TWO"
+        : "STRIKE THE MATCH";
 
   return (
     <div className="lobby">
@@ -270,6 +299,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
           hot={hot}
           gutter={gutter}
           strikes={strikes}
+          countdownEnd={countdownEnd}
         />
 
         <header className="lobby-head">
@@ -282,7 +312,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
             type="button"
             className="lobby-btn lobby-back"
             onClick={() => snuff(you)}
-            disabled={snuffing.includes(you)}
+            disabled={counting || snuffing.includes(you)}
           >
             <span className="lobby-back__arrow">‹</span> LEAVE THE CIRCLE
           </button>
@@ -366,39 +396,48 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
           })}
         </ul>
 
-        <div className="lobby-code">
-          <p className="lobby-code__say">SAY THE CODE</p>
-          <p className="lobby-code__value">{code}</p>
-          <button
-            type="button"
-            className="lobby-btn lobby-code__copy"
-            onClick={copy}
-          >
-            {copied ? "INVITE LINK COPIED" : "COPY INVITE LINK"}
-          </button>
-          {you === null ? (
-            <form className="lobby-join" onSubmit={join}>
-              <label htmlFor="lobby-name" className="lobby-join__label">
-                YOUR NAME
-              </label>
-              <input
-                id="lobby-name"
-                className="lobby-join__input"
-                maxLength={12}
-                autoComplete="nickname"
-                value={joinName}
-                onChange={(e) => setJoinName(e.currentTarget.value)}
-              />
-              <button
-                type="submit"
-                className="lobby-btn lobby-join__go"
-                disabled={busy || !joinName.trim()}
-              >
-                TAKE A SEAT
-              </button>
-            </form>
-          ) : null}
-        </div>
+        {counting ? (
+          <div className="lobby-code lobby-count" role="status">
+            <p className="lobby-code__say">THE AUCTION BEGINS IN</p>
+            <p key={Math.max(1, left)} className="lobby-count__value">
+              {Math.max(1, left)}
+            </p>
+          </div>
+        ) : (
+          <div className="lobby-code">
+            <p className="lobby-code__say">SAY THE CODE</p>
+            <p className="lobby-code__value">{code}</p>
+            <button
+              type="button"
+              className="lobby-btn lobby-code__copy"
+              onClick={copy}
+            >
+              {copied ? "INVITE LINK COPIED" : "COPY INVITE LINK"}
+            </button>
+            {you === null ? (
+              <form className="lobby-join" onSubmit={join}>
+                <label htmlFor="lobby-name" className="lobby-join__label">
+                  YOUR NAME
+                </label>
+                <input
+                  id="lobby-name"
+                  className="lobby-join__input"
+                  maxLength={12}
+                  autoComplete="nickname"
+                  value={joinName}
+                  onChange={(e) => setJoinName(e.currentTarget.value)}
+                />
+                <button
+                  type="submit"
+                  className="lobby-btn lobby-join__go"
+                  disabled={busy || !joinName.trim()}
+                >
+                  TAKE A SEAT
+                </button>
+              </form>
+            ) : null}
+          </div>
+        )}
 
         <button
           type="button"
@@ -436,7 +475,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
             onMouseLeave={() => setHot(null)}
             onFocus={() => setHot("match")}
             onBlur={() => setHot(null)}
-            disabled={tooFew || striking}
+            disabled={tooFew || striking || counting}
           />
         ) : null}
 

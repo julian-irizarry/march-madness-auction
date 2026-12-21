@@ -517,9 +517,32 @@
   }
 }
 
+/* The start countdown: one number at a time, swelling in with the candles. */
+.lobby-count__value {
+  font-family: "Creepster", "Jersey 10", cursive;
+  font-size: 150px;
+  line-height: 130px;
+  color: #d8392c;
+  text-shadow:
+    0 4px 0 #2a0606,
+    0 0 28px rgba(216, 57, 44, 0.55);
+  transform-origin: 50% 15%;
+  animation: lobby-beat 1s ease-out;
+}
+
+@keyframes lobby-beat {
+  from {
+    transform: scale(1.35);
+    text-shadow:
+      0 4px 0 #2a0606,
+      0 0 60px rgba(255, 90, 60, 0.9);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lobby .anim,
-  .lobby-back__arrow {
+  .lobby-back__arrow,
+  .lobby-count__value {
     animation: none !important;
   }
 }

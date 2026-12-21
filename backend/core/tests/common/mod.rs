@@ -61,8 +61,13 @@ pub fn lobby(others: &[&str]) -> (Game, Vec<Event>) {
 /// A started auction with players 0 (host), 1 and 2, the first lot open at time 1000.
 pub fn auction() -> (Game, Vec<Event>) {
     let (mut game, mut log) = lobby(&["Dev", "Tasha"]);
+    let start = 1_000 - START_COUNTDOWN_MS;
     log.extend(
-        game.handle(&env(p(0), 1_000, Command::Start { seed: 7 }))
+        game.handle(&env(p(0), start, Command::Start { seed: 7 }))
+            .unwrap(),
+    );
+    log.extend(
+        game.handle(&env(Actor::Server, 1_000, Command::Tick))
             .unwrap(),
     );
     (game, log)

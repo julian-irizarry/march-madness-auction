@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 
 import type { ClientCommand } from "./api/protocol";
@@ -28,6 +28,9 @@ const STEPS: { id: StepId; title: string; tip: string }[] = [
   },
 ];
 
+// The server's START_COUNTDOWN_MS: the circle counts down before the auction.
+const COUNTDOWN_MS = 5_000;
+
 /** Where the tour's BACK and EXIT lead: How to play on the home screen. */
 export const TOUR_HOME = "/#how";
 
@@ -48,6 +51,8 @@ function TourStep({ at }: { at: number }) {
   const [state, setState] = useState(sample.state);
   const live = useRef(state);
   live.current = state;
+  const leave = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(leave.current), []);
 
   const matches = useMemo(
     () => new Map(sample.matches.map((m) => [m.id, m])),
@@ -62,7 +67,17 @@ function TourStep({ at }: { at: number }) {
         setState((s) => step(s, event));
       }
       if (r.start) {
-        navigate("/how/auction");
+        setState((s) =>
+          step(s, {
+            event: "auction_started",
+            order: s.game.lots.map((l) => l.id),
+            opens: sample.now + COUNTDOWN_MS,
+          }),
+        );
+        leave.current = window.setTimeout(
+          () => navigate("/how/auction"),
+          COUNTDOWN_MS,
+        );
       }
       return r.outcome;
     },

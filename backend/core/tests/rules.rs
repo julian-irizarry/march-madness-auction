@@ -106,6 +106,53 @@ fn only_the_host_starts_and_only_before_tip_off() {
 }
 
 #[test]
+fn a_countdown_comes_before_the_first_lot() {
+    let (mut game, _) = lobby(&["Dev"]);
+    let events = game
+        .handle(&env(p(0), 0, Command::Start { seed: 7 }))
+        .unwrap();
+    let [Event::AuctionStarted { order, opens }] = events.as_slice() else {
+        panic!("{events:?}")
+    };
+    assert_eq!(*opens, Some(START_COUNTDOWN_MS));
+    let first = order[0];
+    let bid = env(
+        p(1),
+        1_000,
+        Command::Bid {
+            lot: first,
+            amount: 5,
+        },
+    );
+    assert_eq!(game.decide(&bid), Err(Reject::LotClosed));
+    let early = env(Actor::Server, START_COUNTDOWN_MS - 1, Command::Tick);
+    assert_eq!(game.decide(&early), Ok(vec![]));
+    let opened = game
+        .handle(&env(Actor::Server, START_COUNTDOWN_MS, Command::Tick))
+        .unwrap();
+    assert_eq!(
+        opened,
+        vec![Event::LotOpened {
+            lot: first,
+            deadline: START_COUNTDOWN_MS + game.settings.open_clock_ms,
+        }]
+    );
+}
+
+#[test]
+fn games_started_before_the_countdown_still_replay() {
+    let (_, mut log) = lobby(&["Dev"]);
+    let old = r#"[{"event":"auction_started","order":[3,1,2]},{"event":"lot_opened","lot":3,"deadline":15000}]"#;
+    log.extend(serde_json::from_str::<Vec<Event>>(old).unwrap());
+    let game = Game::replay(&log).unwrap();
+    let Phase::Auction(a) = &game.phase else {
+        panic!()
+    };
+    assert_eq!(a.current(), LotId(3));
+    assert_eq!(a.lot, LotState::Open { deadline: 15_000 });
+}
+
+#[test]
 fn the_order_is_a_shuffle_of_every_lot() {
     let (game, _) = auction();
     let Phase::Auction(a) = &game.phase else {
