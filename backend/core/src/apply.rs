@@ -29,11 +29,16 @@ impl Game {
                 }
                 self.settings = settings.clone();
             }
-            Event::AuctionStarted { order } => {
+            Event::AuctionStarted { order, opens } => {
                 self.phase = Phase::Auction(Auction {
                     order: order.clone(),
                     index: 0,
-                    lot: LotState::Between { deadline: 0 },
+                    lot: match opens {
+                        Some(deadline) => LotState::Starting {
+                            deadline: *deadline,
+                        },
+                        None => LotState::Between { deadline: 0 },
+                    },
                     paused: None,
                 });
             }

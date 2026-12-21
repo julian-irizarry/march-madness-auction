@@ -44,16 +44,32 @@ type Props = {
   regions?: Record<string, WallSlot[]>;
   /** The bid overlay, drawn by the page; the board shows it smaller. */
   bidPanel: ReactNode;
+  /** Open on the championship, then walk to the live region: the auction has just begun. */
+  intro?: boolean;
 };
+
+// How long the light holds on the championship before walking to the first region.
+const INTRO_MS = 1600;
 
 const money = (n?: number) => `$${Math.max(0, Math.round(n ?? 0))}`;
 
 /** The auction: rails and a top bar over the bracket wall, with the bid overlay at the bottom. */
 export function Board(props: Props) {
   const walk = Boolean(props.sides && props.regions);
-  const [at, setAt] = useState<Spot>(() =>
+  const [at, setSpot] = useState<Spot>(() =>
     spotOf(props.sides, props.liveRegion),
   );
+  const [intro, setIntro] = useState(Boolean(props.intro && walk));
+  useEffect(() => {
+    if (!intro) return;
+    const t = window.setTimeout(() => setIntro(false), INTRO_MS);
+    return () => window.clearTimeout(t);
+  }, [intro]);
+  // Any move of the light ends the intro.
+  const setAt = (s: Spot | ((a: Spot) => Spot)) => {
+    setIntro(false);
+    setSpot(s);
+  };
   const [pick, setPick] = useState<Pick>();
 
   useEffect(() => {
@@ -92,6 +108,7 @@ export function Board(props: Props) {
         sides={props.sides}
         regions={props.regions}
         at={at}
+        center={intro}
         pick={pick}
       />
       <TopBar {...props} at={at} onSpot={setAt} />

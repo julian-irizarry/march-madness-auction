@@ -1,5 +1,11 @@
-import { useCallback, useMemo, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Link,
+  Navigate,
+  useLocation,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 
 import type { ClientCommand } from "./api/protocol";
 import type { UseGame } from "./game/useGame";
@@ -28,6 +34,9 @@ const STEPS: { id: StepId; title: string; tip: string }[] = [
   },
 ];
 
+// The server's START_COUNTDOWN_MS: the circle counts down before the auction.
+const COUNTDOWN_MS = 5_000;
+
 /** Where the tour's BACK and EXIT lead: How to play on the home screen. */
 export const TOUR_HOME = "/#how";
 
@@ -43,11 +52,16 @@ function TourRoute() {
 
 function TourStep({ at }: { at: number }) {
   const navigate = useNavigate();
+  const intro = Boolean(
+    (useLocation().state as { intro?: boolean } | null)?.intro,
+  );
   const id = STEPS[at].id;
   const [sample] = useState(SAMPLES[id]);
   const [state, setState] = useState(sample.state);
   const live = useRef(state);
   live.current = state;
+  const leave = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(leave.current), []);
 
   const matches = useMemo(
     () => new Map(sample.matches.map((m) => [m.id, m])),
@@ -62,7 +76,17 @@ function TourStep({ at }: { at: number }) {
         setState((s) => step(s, event));
       }
       if (r.start) {
-        navigate("/how/auction");
+        setState((s) =>
+          step(s, {
+            event: "auction_started",
+            order: s.game.lots.map((l) => l.id),
+            opens: sample.now + COUNTDOWN_MS,
+          }),
+        );
+        leave.current = window.setTimeout(
+          () => navigate("/how/auction", { state: { intro: true } }),
+          COUNTDOWN_MS,
+        );
       }
       return r.outcome;
     },
@@ -85,7 +109,7 @@ function TourStep({ at }: { at: number }) {
       {id === "lobby" && (
         <LobbyPage game={game} state={state} back={TOUR_HOME} />
       )}
-      {id === "auction" && <GamePage game={game} state={state} />}
+      {id === "auction" && <GamePage game={game} state={state} intro={intro} />}
       {id === "standings" && (
         <StandingsPage
           state={state}

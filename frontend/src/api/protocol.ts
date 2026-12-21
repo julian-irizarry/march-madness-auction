@@ -43,7 +43,7 @@ export type Player = { name: string, balance: number, won: Array<Purchase>, };
 
 export type Bid = { player: PlayerId, amount: number, };
 
-export type LotState = { "state": "open", deadline: number, } | { "state": "bidding", high: Bid, deadline: number, } | { "state": "between", deadline: number, };
+export type LotState = { "state": "starting", deadline: number, } | { "state": "open", deadline: number, } | { "state": "bidding", high: Bid, deadline: number, } | { "state": "between", deadline: number, };
 
 export type Auction = { order: Array<LotId>, 
 /**
@@ -71,7 +71,12 @@ export type Event = { "event": "created", settings: Settings, host_name: string,
 /**
  * On a past season's bracket, for trying the game out.
  */
-practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, };
+practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, 
+/**
+ * When the countdown ends and the first lot opens. Games started before the
+ * countdown existed have none: their first lot opened at once.
+ */
+opens: number | null, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, };
 
 export type Reject = { "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, };
 
@@ -107,7 +112,12 @@ export type ServerMessage = { "type": "snapshot", now: number, you: PlayerId | n
 /**
  * On a past season's bracket, for trying the game out.
  */
-practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, }) | { "type": "ack", req: number | null, seq: number | null, } | { "type": "reject", req: number | null, } & ({ "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, }) | { "type": "season", now: number, year: number, matches: Array<Match>, standings: Array<Standing>, } | { "type": "error", req: number | null, error: string, };
+practice: boolean, } | { "event": "player_joined", player: PlayerId, name: string, } | { "event": "player_left", player: PlayerId, } | { "event": "player_kicked", player: PlayerId, } | { "event": "configured", settings: Settings, } | { "event": "auction_started", order: Array<LotId>, 
+/**
+ * When the countdown ends and the first lot opens. Games started before the
+ * countdown existed have none: their first lot opened at once.
+ */
+opens: number | null, } | { "event": "lot_opened", lot: LotId, deadline: number, } | { "event": "bid_placed", lot: LotId, player: PlayerId, amount: number, deadline: number, } | { "event": "lot_sold", lot: LotId, player: PlayerId, price: number, at: number, next: number, } | { "event": "lot_unsold", lot: LotId, next: number, } | { "event": "paused", remaining: number, } | { "event": "resumed", deadline: number, } | { "event": "auction_ended", at: number, }) | { "type": "ack", req: number | null, seq: number | null, } | { "type": "reject", req: number | null, } & ({ "reason": "not_a_player" } | { "reason": "already_joined" } | { "reason": "not_host" } | { "reason": "not_in_lobby" } | { "reason": "not_in_auction" } | { "reason": "bad_name" } | { "reason": "name_taken" } | { "reason": "game_full" } | { "reason": "host_cannot_leave" } | { "reason": "bad_settings" } | { "reason": "no_field" } | { "reason": "too_few_players" } | { "reason": "tournament_started" } | { "reason": "paused" } | { "reason": "not_paused" } | { "reason": "wrong_lot", current: LotId, } | { "reason": "lot_closed" } | { "reason": "too_low", high: number, } | { "reason": "already_high" } | { "reason": "over_balance", balance: number, }) | { "type": "season", now: number, year: number, matches: Array<Match>, standings: Array<Standing>, } | { "type": "error", req: number | null, error: string, };
 
 export type SeasonInfo = { year: number, now: number, 
 /**

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
 import { H, LobbyScene, type LobbyView, W } from "./scene";
 
@@ -28,7 +28,8 @@ export function LobbyCanvas({ strikes, ...view }: Props) {
     }
   }, [strikes]);
 
-  useEffect(() => {
+  // The first frame is drawn before the page paints, so the room never shows empty.
+  useLayoutEffect(() => {
     const ctx = canvas.current?.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
       return;

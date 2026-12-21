@@ -54,10 +54,12 @@ function entryOf(
 interface GamePageProps {
   game: UseGame;
   state: GameState;
+  /** The countdown just ended here: open on the championship first. */
+  intro?: boolean;
 }
 
 /** The auction: the bracket chalked on a wall behind an on-air overlay. */
-function GamePage({ game, state }: GamePageProps) {
+function GamePage({ game, state, intro }: GamePageProps) {
   const still = useReducedMotion();
   const g = state.game;
   const { field } = state;
@@ -192,6 +194,7 @@ function GamePage({ game, state }: GamePageProps) {
 
   return (
     <Board
+      intro={intro}
       still={still}
       code={state.code}
       lot={lot}

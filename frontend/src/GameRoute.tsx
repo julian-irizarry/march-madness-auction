@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
 
 import { isGameCode, normalizeCode } from "./api/client";
@@ -27,6 +27,8 @@ function GameScreen({ code }: { code: string }) {
   const game = useGame(code);
   const { state, connection } = game;
   const seated = state?.you !== null && state?.you !== undefined;
+  // Whether this page watched the countdown, so the auction opens with its intro.
+  const sawStart = useRef(false);
 
   useEffect(() => {
     if (seated) {
@@ -46,6 +48,12 @@ function GameScreen({ code }: { code: string }) {
     return <Message text="Connecting..." plain />;
   }
 
+  const phase = state.game.phase;
+  // The countdown before the first lot plays in the lobby.
+  const starting = phase.phase === "auction" && phase.lot.state === "starting";
+  const page = starting ? "lobby" : phase.phase;
+  if (starting) sawStart.current = true;
+
   const banner = (
     <>
       {connection === "reconnecting" && (
@@ -53,7 +61,7 @@ function GameScreen({ code }: { code: string }) {
           Reconnecting...
         </div>
       )}
-      {state.game.practice && state.game.phase.phase !== "lobby" && (
+      {state.game.practice && page !== "lobby" && (
         <div className="practice-banner" role="note">
           Practice · {state.year} bracket · doesn't count
         </div>
@@ -61,7 +69,7 @@ function GameScreen({ code }: { code: string }) {
     </>
   );
 
-  switch (state.game.phase.phase) {
+  switch (page) {
     case "lobby":
       return (
         <>
@@ -73,7 +81,7 @@ function GameScreen({ code }: { code: string }) {
       return (
         <>
           {banner}
-          <GamePage game={game} state={state} />
+          <GamePage game={game} state={state} intro={sawStart.current} />
         </>
       );
     case "drafted":

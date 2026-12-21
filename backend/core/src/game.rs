@@ -36,6 +36,10 @@ pub struct Bid {
 #[cfg_attr(feature = "ts", derive(ts_rs::TS))]
 #[serde(tag = "state", rename_all = "snake_case")]
 pub enum LotState {
+    /// The countdown before the first lot opens at the deadline.
+    Starting {
+        deadline: Millis,
+    },
     /// No bids yet; goes unsold at the deadline.
     Open {
         deadline: Millis,
@@ -53,7 +57,8 @@ pub enum LotState {
 impl LotState {
     pub fn deadline(&self) -> Millis {
         match *self {
-            LotState::Open { deadline }
+            LotState::Starting { deadline }
+            | LotState::Open { deadline }
             | LotState::Bidding { deadline, .. }
             | LotState::Between { deadline } => deadline,
         }
@@ -61,7 +66,8 @@ impl LotState {
 
     pub(crate) fn set_deadline(&mut self, at: Millis) {
         match self {
-            LotState::Open { deadline }
+            LotState::Starting { deadline }
+            | LotState::Open { deadline }
             | LotState::Bidding { deadline, .. }
             | LotState::Between { deadline } => *deadline = at,
         }

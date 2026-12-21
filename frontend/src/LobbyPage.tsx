@@ -13,13 +13,12 @@ import type { GameState, UseGame } from "./game/useGame";
 import { STAGE_W, useReducedMotion, useStage } from "./home/hooks";
 import { plural } from "./home/season";
 import { LobbyCanvas } from "./lobby/LobbyCanvas";
-import { drawRulesSheet } from "./lobby/scene";
+import { COUNT_FROM, drawRulesSheet } from "./lobby/scene";
 import { MAX_PLACES, placeAt, seatBox, seatPlayers } from "./lobby/seats";
 import "./css/Lobby.css";
 
-// How long a candle smokes, or the match burns, before the command goes to the server.
+// How long a candle smokes before the kick goes to the server.
 const SNUFF_MS = 900;
-const STRIKE_MS = 1300;
 const STILL_MS = 300;
 const DAY = 86_400_000;
 
@@ -129,6 +128,36 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
   const isHost = you !== null && you === host;
   const hostName = players[host]?.name ?? "the host";
 
+  // The host has started: the circle counts down to the first lot, on this page's own clock.
+  const phase = state.game.phase;
+  const opensAt =
+    phase.phase === "auction" && phase.lot.state === "starting"
+      ? phase.lot.deadline
+      : null;
+  const clock = useRef(game.now);
+  clock.current = game.now;
+  const [countdown, setCountdown] = useState<{
+    from: number;
+    to: number;
+  } | null>(null);
+  const [left, setLeft] = useState(0);
+  useEffect(() => {
+    const from = Date.now();
+    setCountdown(
+      opensAt === null
+        ? null
+        : { from, to: from + (opensAt - clock.current()) },
+    );
+  }, [opensAt]);
+  useEffect(() => {
+    if (countdown === null) return;
+    const step = () => setLeft(Math.ceil((countdown.to - Date.now()) / 1000));
+    step();
+    const t = window.setInterval(step, 100);
+    return () => window.clearInterval(t);
+  }, [countdown]);
+  const counting = countdown !== null;
+
   const [snuffing, setSnuffing] = useState<number[]>([]);
   const [strikes, setStrikes] = useState(0);
   const [striking, setStriking] = useState(false);
@@ -159,7 +188,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
   }, [rulesOpen]);
 
   const canSnuff = (id: number) =>
-    isHost ? id !== host : you !== null && id === you;
+    !counting && (isHost ? id !== host : you !== null && id === you);
   const present = ids.filter((id) => !snuffing.includes(id) && seats.has(id));
   const lit = present.map((id) => ({
     place: seats.get(id)!,
@@ -194,13 +223,12 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
     }
   };
 
-  // The match strikes and the circle flares; then the auction starts.
+  // The match strikes as the start goes out; the candles flare when it lands.
   const strike = async () => {
     if (striking) return;
     setMessage("");
     setStriking(true);
     setStrikes((n) => n + 1);
-    await wait(still ? STILL_MS : STRIKE_MS);
     const why = describeOutcome(await game.send({ cmd: "start" }));
     if (why) {
       setMessage(why);
@@ -241,21 +269,25 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
     settings.scoring === "per_win" ? "PER WIN" : "DOUBLING"
   }`;
   const status = `${present.length} OF ${places} CANDLES LIT. ${
-    isHost
-      ? "TIP OFF WHEN EVERYONE IS HERE."
-      : you === null
-        ? "TAKE A SEAT TO PLAY."
-        : `WAITING FOR ${hostName.toUpperCase()} TO TIP OFF.`
+    counting
+      ? "THE AUCTION BEGINS."
+      : isHost
+        ? "TIP OFF WHEN EVERYONE IS HERE."
+        : you === null
+          ? "TAKE A SEAT TO PLAY."
+          : `WAITING FOR ${hostName.toUpperCase()} TO TIP OFF.`
   }`;
   const tooFew = present.length < 2;
-  const hint = !isHost
-    ? `ONLY ${hostName.toUpperCase()} CAN STRIKE THE MATCH`
-    : tooFew
-      ? "A CIRCLE NEEDS TWO"
-      : "STRIKE THE MATCH";
+  const hint = counting
+    ? "THE MATCH IS STRUCK"
+    : !isHost
+      ? `ONLY ${hostName.toUpperCase()} CAN STRIKE THE MATCH`
+      : tooFew
+        ? "A CIRCLE NEEDS TWO"
+        : "STRIKE THE MATCH";
 
   return (
-    <div className="lobby">
+    <div className={`lobby${counting ? " is-counting" : ""}`}>
       <div
         ref={stageRef}
         className="lobby-stage"
@@ -270,6 +302,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
           hot={hot}
           gutter={gutter}
           strikes={strikes}
+          countdown={countdown}
         />
 
         <header className="lobby-head">
@@ -282,7 +315,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
             type="button"
             className="lobby-btn lobby-back"
             onClick={() => snuff(you)}
-            disabled={snuffing.includes(you)}
+            disabled={counting || snuffing.includes(you)}
           >
             <span className="lobby-back__arrow">‹</span> LEAVE THE CIRCLE
           </button>
@@ -366,39 +399,52 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
           })}
         </ul>
 
-        <div className="lobby-code">
-          <p className="lobby-code__say">SAY THE CODE</p>
-          <p className="lobby-code__value">{code}</p>
-          <button
-            type="button"
-            className="lobby-btn lobby-code__copy"
-            onClick={copy}
-          >
-            {copied ? "INVITE LINK COPIED" : "COPY INVITE LINK"}
-          </button>
-          {you === null ? (
-            <form className="lobby-join" onSubmit={join}>
-              <label htmlFor="lobby-name" className="lobby-join__label">
-                YOUR NAME
-              </label>
-              <input
-                id="lobby-name"
-                className="lobby-join__input"
-                maxLength={12}
-                autoComplete="nickname"
-                value={joinName}
-                onChange={(e) => setJoinName(e.currentTarget.value)}
-              />
-              <button
-                type="submit"
-                className="lobby-btn lobby-join__go"
-                disabled={busy || !joinName.trim()}
-              >
-                TAKE A SEAT
-              </button>
-            </form>
-          ) : null}
-        </div>
+        {counting ? (
+          <div className="lobby-code lobby-count" role="status">
+            {left <= COUNT_FROM ? (
+              <>
+                <p className="lobby-code__say">THE AUCTION BEGINS IN</p>
+                <p key={Math.max(1, left)} className="lobby-count__value">
+                  {Math.max(1, left)}
+                </p>
+              </>
+            ) : null}
+          </div>
+        ) : (
+          <div className="lobby-code">
+            <p className="lobby-code__say">SAY THE CODE</p>
+            <p className="lobby-code__value">{code}</p>
+            <button
+              type="button"
+              className="lobby-btn lobby-code__copy"
+              onClick={copy}
+            >
+              {copied ? "INVITE LINK COPIED" : "COPY INVITE LINK"}
+            </button>
+            {you === null ? (
+              <form className="lobby-join" onSubmit={join}>
+                <label htmlFor="lobby-name" className="lobby-join__label">
+                  YOUR NAME
+                </label>
+                <input
+                  id="lobby-name"
+                  className="lobby-join__input"
+                  maxLength={12}
+                  autoComplete="nickname"
+                  value={joinName}
+                  onChange={(e) => setJoinName(e.currentTarget.value)}
+                />
+                <button
+                  type="submit"
+                  className="lobby-btn lobby-join__go"
+                  disabled={busy || !joinName.trim()}
+                >
+                  TAKE A SEAT
+                </button>
+              </form>
+            ) : null}
+          </div>
+        )}
 
         <button
           type="button"
@@ -436,7 +482,7 @@ function LobbyPage({ game, state, back = "/" }: LobbyPageProps) {
             onMouseLeave={() => setHot(null)}
             onFocus={() => setHot("match")}
             onBlur={() => setHot(null)}
-            disabled={tooFew || striking}
+            disabled={tooFew || striking || counting}
           />
         ) : null}
 

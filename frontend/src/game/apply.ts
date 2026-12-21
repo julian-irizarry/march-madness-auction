@@ -41,7 +41,10 @@ export function applyEvent(game: Game, event: Event): Game {
           phase: "auction",
           order: event.order,
           index: 0,
-          lot: { state: "between", deadline: 0 },
+          lot:
+            event.opens === null || event.opens === undefined
+              ? { state: "between", deadline: 0 }
+              : { state: "starting", deadline: event.opens },
           paused: null,
         },
       };

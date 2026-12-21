@@ -1,5 +1,11 @@
 import { vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+} from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 import TourRoute from "./TourRoute";
@@ -105,10 +111,19 @@ describe("TourRoute", () => {
     await waitFor(() =>
       expect(screen.getByText(/5 of 16 candles lit/i)).toBeInTheDocument(),
     );
+    vi.useFakeTimers({ shouldAdvanceTime: true });
     fireEvent.click(screen.getByRole("button", { name: /strike the match/i }));
+    // The candles flare for two seconds before the count shows.
+    await act(() => vi.advanceTimersByTimeAsync(1_500));
+    expect(screen.queryByText(/the auction begins in/i)).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+    expect(screen.getByText(/the auction begins in/i)).toBeInTheDocument();
+    expect(screen.queryByText(/sample game · 2 of 3/i)).toBeNull();
+    await act(() => vi.advanceTimersByTimeAsync(3_000));
     expect(
       await screen.findByText(/sample game · 2 of 3/i),
     ).toBeInTheDocument();
+    vi.useRealTimers();
   });
 
   it("takes a bid in the frozen auction", async () => {

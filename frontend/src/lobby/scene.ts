@@ -32,6 +32,8 @@ export type LobbyView = {
   hot: "clip" | "match" | null;
   /** A place whose flame gutters, as if about to be snuffed. */
   gutter: number | null;
+  /** The start countdown on `Date.now()`: the light goes a notch at a time, to black. */
+  countdown: { from: number; to: number } | null;
 };
 
 type Shape = {
@@ -52,9 +54,11 @@ type Flame = {
 };
 
 const FLAME = ["#fff6d0", "#ffd25a", "#ff8a1e", "#d8392c"];
-// Frames: the strike flares the circle on frame 6, the flare fades over 28, smoke rises over 40.
+// Frames: the match burns over 40, smoke rises over 40.
 const STRIKE = 40;
-const FLARE = 28;
+// The countdown: the flames leap this much brighter, then COUNT_FROM numbers take them to black.
+const FLARE_LIGHT = 1.9;
+export const COUNT_FROM = 3;
 const SMOKE = 40;
 
 // Things nearer the bottom are nearer the camera.
@@ -62,6 +66,45 @@ const depth = (y: number) => 0.78 + 0.5 * (y / 300);
 const lit = (x: number, y: number) =>
   clamp(1 - Math.hypot((x - 240) / 300, (y - 172) / 190), 0, 1);
 const rgb = (c: RGB) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+// The candles' light through the countdown: they leap up, then lose a notch on each number,
+// guttering as it drops, to black at the end. 1 without a countdown.
+function lightOf(v: LobbyView, f: number): number {
+  const cd = v.countdown;
+  if (!cd) return 1;
+  const now = Date.now(),
+    ms = cd.to - now;
+  if (ms <= 0) return 0;
+  const counted = COUNT_FROM * 1000;
+  if (ms > counted)
+    return v.still
+      ? FLARE_LIGHT
+      : 1 + (FLARE_LIGHT - 1) * Math.min(1, (now - cd.from) / 300);
+  const k = Math.ceil(ms / 1000),
+    level = k / COUNT_FROM;
+  if (v.still) return level;
+  const flared = cd.to - cd.from > counted;
+  const prev =
+    k === COUNT_FROM ? (flared ? FLARE_LIGHT : 1) : (k + 1) / COUNT_FROM;
+  const since = k * 1000 - ms;
+  const eased = level + (prev - level) * Math.exp(-since / 140);
+  return since < 220 && f & 1 ? eased * 0.55 : eased;
+}
+
+// How far the flames have leapt, 0 to 1: they surge as the countdown starts and fall back on its first number.
+function surgeOf(v: LobbyView, f: number): number {
+  const cd = v.countdown;
+  if (!cd) return 0;
+  const now = Date.now(),
+    ms = cd.to - now,
+    counted = COUNT_FROM * 1000;
+  if (ms <= 0 || cd.to - cd.from <= counted) return 0;
+  if (ms > counted)
+    return v.still
+      ? 1
+      : Math.min(1, (now - cd.from) / 250) * (0.88 + 0.12 * Math.sin(f * 1.3));
+  return v.still ? 0 : Math.exp(-(counted - ms) / 110);
+}
 
 function layer(w = W, h = H): [HTMLCanvasElement, CanvasRenderingContext2D] {
   const k = document.createElement("canvas");
@@ -214,7 +257,8 @@ export class LobbyScene {
   private was = new Set<number>();
   private smoke = new Map<number, number>();
   private strikeLeft = 0;
-  private flare = 0;
+  private light = 1;
+  private surge = 0;
   private places = MAX_PLACES;
 
   constructor(c: CanvasRenderingContext2D) {
@@ -222,10 +266,9 @@ export class LobbyScene {
     c.imageSmoothingEnabled = false;
   }
 
-  /** Strike the match: sparks, a flame, then every candle flares. */
+  /** Strike the match: sparks and a flame; the candles answer when the countdown starts. */
   strike(still: boolean): void {
-    if (still) this.flare = FLARE;
-    else this.strikeLeft = STRIKE;
+    if (!still) this.strikeLeft = STRIKE;
   }
 
   draw(f: number, v: LobbyView): void {
@@ -243,6 +286,8 @@ export class LobbyScene {
     for (const place of this.was) if (!now.has(place)) this.smoke.set(place, f);
     for (const place of now) this.smoke.delete(place);
     this.was = now;
+    this.light = lightOf(v, f);
+    this.surge = surgeOf(v, f);
 
     this.floor(f, v);
     this.quantize();
@@ -267,7 +312,7 @@ export class LobbyScene {
       if (on)
         flames.push({
           ...tip,
-          ph: this.shapes[s.i % MAX_PLACES].ph,
+          ph: v.countdown === null ? this.shapes[s.i % MAX_PLACES].ph : 0,
           host,
           gutter: v.gutter === s.i,
         });
@@ -283,16 +328,16 @@ export class LobbyScene {
         const xx = s.x + Math.round(Math.sin((k + s.age) * 0.5) * (1 + k / 6));
         if (k * 3 < SMOKE - s.age) p.px(xx, yy, k < 5 ? "#7e7a5e" : "#3b2a2b");
       }
-    for (const fl of flames) this.flame(p, fl, f, still);
-    if (this.flare > 0) this.flare--;
+    if (this.light > 0.1) for (const fl of flames) this.flame(p, fl, f, still);
+    this.fade(1 - this.light);
   }
 
   private floor(f: number, v: LobbyView): void {
     const { mat, paint } = this.floorMap();
-    const boost = 1 + this.flare / 14;
+    const boost = this.light;
     const lights = v.lit.map((l) => {
       const s = placeAt(l.place, v.places),
-        ph = this.shapes[l.place % MAX_PLACES].ph;
+        ph = v.countdown === null ? this.shapes[l.place % MAX_PLACES].ph : 0;
       const fl = v.still
         ? 1
         : 1 + 0.14 * Math.sin(f * 0.9 + ph) + 0.08 * Math.sin(f * 2.3 + ph * 3);
@@ -806,7 +851,6 @@ export class LobbyScene {
         );
       }
       p.px(hx, hy - 2, FLAME[0]);
-      if (t === 6) this.flare = FLARE;
       this.strikeLeft--;
     } else if (warm) {
       for (let r = -3; r <= 3; r++)
@@ -878,29 +922,83 @@ export class LobbyScene {
           : -2
         : Math.round(Math.sin(f * 1.7 + fl.ph * 5));
     const tall =
-      6 +
-      (this.flare > 0 ? 3 : 0) +
-      (still ? 0 : (f + Math.floor(fl.ph * 10)) % 5 === 0 ? 1 : 0);
-    const h = Math.round((fl.gutter ? 3 + (f & 1) : tall) * fl.s);
+      6 + (still ? 0 : (f + Math.floor(fl.ph * 10)) % 5 === 0 ? 1 : 0);
+    const s = this.surge,
+      shrink = Math.min(1, this.light);
+    const h = Math.max(
+      1,
+      Math.round(
+        (fl.gutter ? 3 + (f & 1) : tall) * fl.s * shrink * (1 + 8 * s),
+      ),
+    );
     const x = fl.x,
       y = fl.y - 1;
-    for (let r = -5; r <= 5; r++)
-      for (let q = -4; q <= 4; q++)
-        if (q * q + r * r * 0.6 <= 16 && ((x + q + y + r) & 1) === 0)
-          p.px(x + q, y - 2 + r, "#8a4a28");
+    // The glow, stretched up the flame as it leaps.
+    const rx = 4 * (1 + 2.4 * s),
+      ry = 5 * (1 + 4 * s),
+      cy = y - 2 - Math.round(h * 0.35 * s);
+    for (let r = -Math.ceil(ry); r <= ry; r++)
+      for (let q = -Math.ceil(rx); q <= rx; q++) {
+        const d = (q / rx) ** 2 + (r / ry) ** 2;
+        if (d <= shrink && ((x + q + cy + r) & 1) === 0)
+          p.px(x + q, cy + r, d < 0.3 * s ? "#c8642a" : "#8a4a28");
+      }
+    // The body: wider, swaying and ragged at the tip while it leaps, with a white-hot core.
+    let tip = x;
     for (let k = 0; k < h; k++) {
       const t = k / h,
-        wdt = t < 0.6 ? 1 : 0;
+        hw =
+          s < 0.05
+            ? t < 0.6
+              ? 1
+              : 0
+            : Math.round((1 + 3.4 * s) * (1 - t) ** 0.6),
+        sway = still
+          ? 0
+          : Math.round(Math.sin(f * 0.8 + k * 0.3 + fl.ph * 6) * 3.5 * s * t),
+        cx = x + (k > h * 0.6 ? jit : 0) + sway;
+      tip = cx;
+      if (s > 0.3 && t > 0.8 && (k + f) & 1) continue;
       p.rect(
-        x + (k > h * 0.6 ? jit : 0) - wdt,
+        cx - hw,
         y - k,
-        1 + wdt * 2,
+        1 + hw * 2,
         1,
         t < 0.3 ? FLAME[1] : t < 0.7 ? FLAME[2] : FLAME[3],
       );
+      if (s > 0.3 && t < 0.5 && hw > 1)
+        p.rect(cx - hw + 1, y - k, hw * 2 - 1, 1, FLAME[0]);
     }
     p.px(x, y - 1, FLAME[0]);
-    if (fl.host) p.px(x + jit, y - h, "#d8392c");
+    // Embers spat off the top.
+    if (s > 0.3 && !still)
+      for (let i = 0; i < 4; i++) {
+        const e = (f * 3 + i * 11 + Math.floor(fl.ph * 37)) % 18;
+        if (e < 14)
+          p.px(
+            tip + Math.round(Math.sin(i * 2.1 + f * 0.4) * (2 + e / 4)),
+            y - h - 2 - e,
+            e < 6 ? FLAME[1] : FLAME[3],
+          );
+      }
+    if (fl.host) p.px(tip, y - h, "#d8392c");
+  }
+
+  // Black dithered over the whole room, `dark` from 0 (none) to 1 (all).
+  private fade(dark: number): void {
+    if (dark <= 0) return;
+    const img = this.c.getImageData(0, 0, W, H),
+      d = img.data,
+      t = dark * 16;
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++)
+        if (BAYER[(y & 3) * 4 + (x & 3)] + 0.5 < t) {
+          const o = (y * W + x) * 4;
+          d[o] = 5;
+          d[o + 1] = 3;
+          d[o + 2] = 3;
+        }
+    this.c.putImageData(img, 0, 0);
   }
 
   // Map every pixel to the palette through a Bayer dither, darkening toward the edges.
